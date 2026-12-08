@@ -123,14 +123,29 @@ function windowAgg(wantToday) {
 }
 // Remaining prepaid credit for providers that expose a balance endpoint.
 // Keys come from pi's auth.json; a probe that fails or lacks a key is simply absent.
-async function credits() {
+async function credits(allRows) {
   const out = {};
   let auth = null;
   try { auth = JSON.parse(fs.readFileSync(path.join(root, "auth.json"), "utf8")); } catch {}
   if (!auth || typeof auth !== "object") return out;
+  const rowCost = (prov) => {
+    const r = (allRows || []).find((x) => x.name === prov);
+    return r ? r.cost : 0;
+  };
+  // OpenRouter reports exactly: total purchased vs total consumed.
+  // cheaper-inference has no payment history, so its starting credit is
+  // estimated as current balance + lifetime spend seen in pi sessions.
   const probes = [
-    ["openrouter", "https://openrouter.ai/api/v1/credits", (j) => (j && j.data) ? (j.data.total_credits - j.data.total_usage) : null],
-    ["cheaper-inference", "https://api.cheaperinference.com/v1/account/balance", (j) => (j && typeof j.available_usd === "number") ? j.available_usd : null],
+    ["openrouter", "https://openrouter.ai/api/v1/credits", (j) => {
+      if (!j || !j.data) return null;
+      const rem = j.data.total_credits - j.data.total_usage;
+      return { remaining: rem, initial: j.data.total_credits, est: false };
+    }],
+    ["cheaper-inference", "https://api.cheaperinference.com/v1/account/balance", (j) => {
+      if (!j || typeof j.available_usd !== "number") return null;
+      const rem = j.available_usd;
+      return { remaining: rem, initial: rem + rowCost("cheaper-inference"), est: true };
+    }],
   ];
   await Promise.all(probes.map(async (p) => {
     const prov = p[0], url = p[1], pick = p[2];
@@ -140,14 +155,15 @@ async function credits() {
       const r = await fetch(url, { headers: { Authorization: "Bearer " + a.key }, signal: AbortSignal.timeout(8000) });
       if (!r.ok) return;
       const v = pick(await r.json());
-      if (typeof v === "number" && isFinite(v)) out[prov] = v;
+      if (v && typeof v.remaining === "number" && isFinite(v.remaining)) out[prov] = v;
     } catch {}
   }));
   return out;
 }
 (async () => {
-  const cr = await credits();
-  process.stdout.write(JSON.stringify({ today: windowAgg(true), all: windowAgg(false), credits: cr }));
+  const all = windowAgg(false);
+  const cr = await credits(all.providers);
+  process.stdout.write(JSON.stringify({ today: windowAgg(true), all, credits: cr }));
 })().catch(() => process.stdout.write(JSON.stringify({ today: windowAgg(true), all: windowAgg(false), credits: {} })));
 `;
 
@@ -276,41 +292,65 @@ export default class Usage extends View {
       );
   }
 
-  // Sidebar: one row, credit ticks for every provider that reports a balance.
-  // Low or negative balances take the warning color.
+  // Bar color: healthy balances run accent-secondary (cyan); under 20% or
+  // negative flips to warning; fully drained is danger red.
+  barColor(k, remaining, initial) {
+    if (remaining < 0) return k["status-danger"];
+    const frac = initial > 0 ? remaining / initial : 0;
+    return frac < 0.2 ? k["status-warning"] : (k["accent-secondary"] ?? k["text-body"]);
+  }
+
+  // Thin remaining-credit bar: fill width = remaining / initial credit.
+  creditBar(k, remaining, initial, widthPx) {
+    const frac = initial > 0 ? Math.max(0, Math.min(1, remaining / initial)) : 0;
+    const fill = Math.max(remaining > 0 && initial > 0 ? 2 : 0, Math.round(frac * widthPx));
+    return h_flex()
+      .w(widthPx)
+      .h(4)
+      .flex_none()
+      .bg(k["bg-accent-subtle"])
+      .child(div().w(fill).h(4).flex_none().bg(this.barColor(k, remaining, initial)));
+  }
+
+  // Sidebar: one row per credit-capable provider — tick + remaining on the
+  // left, remaining-vs-initial bar on the right. Low or negative balances
+  // take the warning/danger color.
   creditLine(t, credits) {
     const k = cp(t);
     const names = Object.keys(credits ?? {});
-    return h_flex()
-      .px(12)
-      .h(22)
+    return v_flex()
       .flex_none()
-      .items_center()
-      .justify_between()
       .border_t(1)
       .border_color(k["border-faint"])
       .child(
         div()
+          .px(12)
+          .pt(3)
           .font_family(FONTS.hud)
           .font_weight(600)
           .text_size(9)
           .text_color(k["text-muted"])
           .child(up("Credits")),
       )
-      .child(
-        h_flex()
-          .gap(8)
-          .font_family(FONTS.data)
-          .text_size(10)
-          .children(
-            names.map((n) => {
-              const v = credits[n];
-              const warn = v < 0.5;
-              return div()
+      .children(
+        names.map((n) => {
+          const c = credits[n];
+          const warn = c.remaining < 0.5;
+          return h_flex()
+            .px(12)
+            .h(20)
+            .flex_none()
+            .items_center()
+            .justify_between()
+            .child(
+              div()
+                .font_family(FONTS.data)
+                .text_size(10)
                 .text_color(warn ? (k["status-warning"] ?? k["text-body"]) : k["text-body"])
-                .child((CREDIT_SHORT[n] ?? n.slice(0, 2).toUpperCase()) + " " + fmtCredit(v));
-            }),
-          ),
+                .child((CREDIT_SHORT[n] ?? n.slice(0, 2).toUpperCase()) + " " + fmtCredit(c.remaining)),
+            )
+            .child(this.creditBar(k, c.remaining, c.initial, 64));
+        }),
       );
   }
 
@@ -331,15 +371,16 @@ export default class Usage extends View {
         .child(up("Credits")),
     ];
     for (const n of names) {
-      const v = credits[n];
-      const warn = v < 0.5;
+      const c = credits[n];
+      const warn = c.remaining < 0.5;
       out.push(
         h_flex()
           .px(12)
-          .h(22)
+          .h(24)
           .flex_none()
           .items_center()
           .justify_between()
+          .gap(10)
           .child(
             div()
               .font_family(FONTS.hud)
@@ -349,11 +390,17 @@ export default class Usage extends View {
               .child(up(n)),
           )
           .child(
-            div()
-              .font_family(FONTS.data)
-              .text_size(10)
-              .text_color(warn ? (cp(t)["status-warning"] ?? cp(t)["text-body"]) : cp(t)["text-body"])
-              .child(fmtCredit(v)),
+            h_flex()
+              .gap(8)
+              .items_center()
+              .child(
+                div()
+                  .font_family(FONTS.data)
+                  .text_size(10)
+                  .text_color(warn ? (cp(t)["status-warning"] ?? cp(t)["text-body"]) : cp(t)["text-body"])
+                  .child(fmtCredit(c.remaining)),
+              )
+              .child(this.creditBar(cp(t), c.remaining, c.initial, 90)),
           ),
       );
     }

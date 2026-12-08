@@ -68,7 +68,7 @@
                 "mod": "neon-usage"
               },
               "size": {
-                "px": 200
+                "px": 220
               },
               "min": 110,
               "resizable": true,

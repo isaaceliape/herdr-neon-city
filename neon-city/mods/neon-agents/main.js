@@ -741,11 +741,11 @@ class Agents extends View {
       }).when(kit(), kitHead).when(!kit(), plainHead);
     };
     const rows = collapsed ? list.flatMap(withKids) : groups.flatMap((g) => [header(g), ...this.folded.has(g.id) ? [] : g.members.flatMap(withKids)]);
-    return v_flex2().size_full().min_h(0).text_size(13).when(!collapsed, (el) => el.child(h_flex2().px(12).h(41).pt(10).pb(5).flex_none().items_center().justify_between().child(v_flex2().gap(1).child(caption(t, "LINK 00 // HERDR")).child(div2().text_size(12).font_semibold().text_color(t.accent).child("AGENTS"))).child(iconButton(t, {
+    return v_flex2().size_full().min_h(0).text_size(13).when(!collapsed, (el) => el.child(h_flex2().px(16).h(41).pt(10).pb(5).flex_none().items_center().justify_between().child(v_flex2().gap(1).child(caption(t, "LINK 00 // HERDR")).child(div2().text_size(12).font_semibold().text_color(t.accent).child("AGENTS"))).child(iconButton(t, {
       id: "ag-sort",
       icon: `mods/workspace-chrome/${sort.icon}.svg`,
       onClick: () => openOverlay({ mod: "neon-agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } })
-    }).tooltip(`Sort agents: ${sort.label}`)))).when(list.length === 0 && !collapsed, (el) => el.child(div2().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not."))).child(v_flex2().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 4).overflow_y_scrollbar().mode("always").children(rows)).when(collapsed, (el) => el.child(h_flex2().h(28).items_center().justify_center().child(div2().id("collapse").text_size(13).text_color(t.dim).hover((s) => s.text_color(t.foreground)).on_click(toggleSidebar).child("»"))));
+    }).tooltip(`Sort agents: ${sort.label}`)))).when(list.length === 0 && !collapsed, (el) => el.child(div2().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not."))).child(v_flex2().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows)).when(collapsed, (el) => el.child(h_flex2().h(28).items_center().justify_center().child(div2().id("collapse").text_size(13).text_color(t.dim).hover((s) => s.text_color(t.foreground)).on_click(toggleSidebar).child("»"))));
   }
 }
 export {
