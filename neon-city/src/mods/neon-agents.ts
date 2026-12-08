@@ -1,10 +1,9 @@
 // Agents in grouped or priority views; parents take their most urgent sub-agent's place.
 
 import { View, div, image, svg, Background, PathBuilder } from "gpui-kit";
-import { cp, iconButton, lamp, card, cpTheme, badge, cutBox, statusLamp, STATUS_EMOJI, R, caption, A, kit, FONTS, up } from "../shared/cp-tokens.ts";
+import { cp, iconButton, lamp, cpTheme, badge, cutBox, statusLamp, STATUS_EMOJI, R, caption, A, kit, FONTS, up } from "../shared/cp-tokens.ts";
 import { v_flex, h_flex } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, run, theme as herdrTheme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
-// The Herdr theme, flipped while this card is hovered (cp-tokens card()).
 const theme = () => cpTheme(herdrTheme());
 
 // A row's hover band: an accent gradient with faint slash lines, fading out to the right.
@@ -245,8 +244,8 @@ export default class Agents extends View {
   }
 
 
-  // Content inside the kit card frame (cp-tokens card()).
-  render(cx) { return card(theme(), this, () => this.body(cx)); }
+  // Floating like the tabs: no card frame — the list sits directly on the background image.
+  render(cx) { return this.body(cx); }
 
   body(cx) {
     const t = theme();
@@ -484,9 +483,9 @@ export default class Agents extends View {
       .when(!collapsed, (el) =>
         el.child(
           h_flex()
-            .px(16)
+            .px(12)
             .h(41)
-            .pt(14)
+            .pt(10)
             .pb(5)
             .flex_none()
             .items_center()
@@ -502,7 +501,7 @@ export default class Agents extends View {
       .when(list.length === 0 && !collapsed, (el) =>
         el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
-      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows))
+      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 4).overflow_y_scrollbar().mode("always").children(rows))
       .when(collapsed, (el) =>
         el.child(
           h_flex()

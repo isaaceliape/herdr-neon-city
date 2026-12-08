@@ -121,7 +121,34 @@ function windowAgg(wantToday) {
   for (const v of provs.values()) { total.cost += v.cost; total.tok += v.tok; total.req += v.req; }
   return { providers: rows(provs), models: rows(models), total };
 }
-process.stdout.write(JSON.stringify({ today: windowAgg(true), all: windowAgg(false) }));
+// Remaining prepaid credit for providers that expose a balance endpoint.
+// Keys come from pi's auth.json; a probe that fails or lacks a key is simply absent.
+async function credits() {
+  const out = {};
+  let auth = null;
+  try { auth = JSON.parse(fs.readFileSync(path.join(root, "auth.json"), "utf8")); } catch {}
+  if (!auth || typeof auth !== "object") return out;
+  const probes = [
+    ["openrouter", "https://openrouter.ai/api/v1/credits", (j) => (j && j.data) ? (j.data.total_credits - j.data.total_usage) : null],
+    ["cheaper-inference", "https://api.cheaperinference.com/v1/account/balance", (j) => (j && typeof j.available_usd === "number") ? j.available_usd : null],
+  ];
+  await Promise.all(probes.map(async (p) => {
+    const prov = p[0], url = p[1], pick = p[2];
+    const a = auth[prov];
+    if (!a || !a.key) return;
+    try {
+      const r = await fetch(url, { headers: { Authorization: "Bearer " + a.key }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return;
+      const v = pick(await r.json());
+      if (typeof v === "number" && isFinite(v)) out[prov] = v;
+    } catch {}
+  }));
+  return out;
+}
+(async () => {
+  const cr = await credits();
+  process.stdout.write(JSON.stringify({ today: windowAgg(true), all: windowAgg(false), credits: cr }));
+})().catch(() => process.stdout.write(JSON.stringify({ today: windowAgg(true), all: windowAgg(false), credits: {} })));
 `;
 
 function fmtTokens(n) {
@@ -135,6 +162,15 @@ function fmtCost(n) {
   if (n > 0 && n < 0.01) return "<$0.01";
   return "$" + n.toFixed(2);
 }
+
+function fmtCredit(n) {
+  if (n < 0) return "-$" + Math.abs(n).toFixed(2);
+  if (n > 0 && n < 0.01) return "<$0.01";
+  return "$" + n.toFixed(2);
+}
+
+// Two-letter ticks for the compact sidebar line; full names in the detail popup.
+const CREDIT_SHORT = { "cheaper-inference": "CI", "openrouter": "OR", "openai-codex": "OX" };
 
 function parse(out) {
   const data = JSON.parse(out);
@@ -240,6 +276,90 @@ export default class Usage extends View {
       );
   }
 
+  // Sidebar: one row, credit ticks for every provider that reports a balance.
+  // Low or negative balances take the warning color.
+  creditLine(t, credits) {
+    const k = cp(t);
+    const names = Object.keys(credits ?? {});
+    return h_flex()
+      .px(12)
+      .h(22)
+      .flex_none()
+      .items_center()
+      .justify_between()
+      .border_t(1)
+      .border_color(k["border-faint"])
+      .child(
+        div()
+          .font_family(FONTS.hud)
+          .font_weight(600)
+          .text_size(9)
+          .text_color(k["text-muted"])
+          .child(up("Credits")),
+      )
+      .child(
+        h_flex()
+          .gap(8)
+          .font_family(FONTS.data)
+          .text_size(10)
+          .children(
+            names.map((n) => {
+              const v = credits[n];
+              const warn = v < 0.5;
+              return div()
+                .text_color(warn ? (k["status-warning"] ?? k["text-body"]) : k["text-body"])
+                .child((CREDIT_SHORT[n] ?? n.slice(0, 2).toUpperCase()) + " " + fmtCredit(v));
+            }),
+          ),
+      );
+  }
+
+  // Detail: one row per provider with its full name and remaining credit.
+  creditSection(t) {
+    const credits = this.data?.credits ?? {};
+    const names = Object.keys(credits);
+    if (names.length === 0) return [];
+    const out = [
+      div()
+        .px(12)
+        .pt(6)
+        .pb(2)
+        .font_family(FONTS.hud)
+        .font_weight(600)
+        .text_size(9)
+        .text_color(cp(t)["text-muted"])
+        .child(up("Credits")),
+    ];
+    for (const n of names) {
+      const v = credits[n];
+      const warn = v < 0.5;
+      out.push(
+        h_flex()
+          .px(12)
+          .h(22)
+          .flex_none()
+          .items_center()
+          .justify_between()
+          .child(
+            div()
+              .font_family(FONTS.hud)
+              .font_weight(600)
+              .text_size(10.5)
+              .text_color(cp(t)["text-body"])
+              .child(up(n)),
+          )
+          .child(
+            div()
+              .font_family(FONTS.data)
+              .text_size(10)
+              .text_color(warn ? (cp(t)["status-warning"] ?? cp(t)["text-body"]) : cp(t)["text-body"])
+              .child(fmtCredit(v)),
+          ),
+      );
+    }
+    return out;
+  }
+
   section(t, data, label, withModels) {
     const rows = data.providers ?? [];
     const out = [
@@ -314,6 +434,8 @@ export default class Usage extends View {
               ...this.section(t, this.data.today, "Today", true),
               div().h(8),
               ...this.section(t, this.data.all, "All time", true),
+              div().h(8),
+              ...this.creditSection(t),
             ]),
         ),
       );
@@ -416,6 +538,9 @@ export default class Usage extends View {
             ...rows.map((r, i) => this.row(t, r.name, r.cost, r.tok, r.cost === 0 && i > 0)),
             this.totalRow(t, "Today", total?.cost ?? 0, total?.tok ?? 0),
           ]),
+        )
+        .when(!this.error && data && Object.keys(data.credits ?? {}).length > 0, (el) =>
+          el.child(this.creditLine(t, data.credits)),
         ),
     );
   }

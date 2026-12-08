@@ -475,7 +475,34 @@ function windowAgg(wantToday) {
   for (const v of provs.values()) { total.cost += v.cost; total.tok += v.tok; total.req += v.req; }
   return { providers: rows(provs), models: rows(models), total };
 }
-process.stdout.write(JSON.stringify({ today: windowAgg(true), all: windowAgg(false) }));
+// Remaining prepaid credit for providers that expose a balance endpoint.
+// Keys come from pi's auth.json; a probe that fails or lacks a key is simply absent.
+async function credits() {
+  const out = {};
+  let auth = null;
+  try { auth = JSON.parse(fs.readFileSync(path.join(root, "auth.json"), "utf8")); } catch {}
+  if (!auth || typeof auth !== "object") return out;
+  const probes = [
+    ["openrouter", "https://openrouter.ai/api/v1/credits", (j) => (j && j.data) ? (j.data.total_credits - j.data.total_usage) : null],
+    ["cheaper-inference", "https://api.cheaperinference.com/v1/account/balance", (j) => (j && typeof j.available_usd === "number") ? j.available_usd : null],
+  ];
+  await Promise.all(probes.map(async (p) => {
+    const prov = p[0], url = p[1], pick = p[2];
+    const a = auth[prov];
+    if (!a || !a.key) return;
+    try {
+      const r = await fetch(url, { headers: { Authorization: "Bearer " + a.key }, signal: AbortSignal.timeout(8000) });
+      if (!r.ok) return;
+      const v = pick(await r.json());
+      if (typeof v === "number" && isFinite(v)) out[prov] = v;
+    } catch {}
+  }));
+  return out;
+}
+(async () => {
+  const cr = await credits();
+  process.stdout.write(JSON.stringify({ today: windowAgg(true), all: windowAgg(false), credits: cr }));
+})().catch(() => process.stdout.write(JSON.stringify({ today: windowAgg(true), all: windowAgg(false), credits: {} })));
 `;
 function fmtTokens(n) {
   if (n >= 1e9)
@@ -491,6 +518,14 @@ function fmtCost(n) {
     return "<$0.01";
   return "$" + n.toFixed(2);
 }
+function fmtCredit(n) {
+  if (n < 0)
+    return "-$" + Math.abs(n).toFixed(2);
+  if (n > 0 && n < 0.01)
+    return "<$0.01";
+  return "$" + n.toFixed(2);
+}
+var CREDIT_SHORT = { "cheaper-inference": "CI", openrouter: "OR", "openai-codex": "OX" };
 function parse(out) {
   const data = JSON.parse(out);
   if (!data?.today || !data?.all)
@@ -539,6 +574,30 @@ class Usage extends View {
     const k = cp(t);
     return h_flex2().px(12).pt(4).mt(1).h(24).flex_none().items_center().gap(8).border_t(1).border_color(k["border-faint"]).child(div2().flex_1().font_family(FONTS.hud).font_weight(600).text_size(10.5).text_color(k["text-highlight"]).child(up(label))).child(h_flex2().flex_none().gap(4).font_family(FONTS.data).text_size(10).child(div2().text_color(k["text-body"]).child(fmtCost(cost))).child(div2().text_color(k["text-muted"]).child("· " + fmtTokens(tok) + " tok")));
   }
+  creditLine(t, credits) {
+    const k = cp(t);
+    const names = Object.keys(credits ?? {});
+    return h_flex2().px(12).h(22).flex_none().items_center().justify_between().border_t(1).border_color(k["border-faint"]).child(div2().font_family(FONTS.hud).font_weight(600).text_size(9).text_color(k["text-muted"]).child(up("Credits"))).child(h_flex2().gap(8).font_family(FONTS.data).text_size(10).children(names.map((n) => {
+      const v = credits[n];
+      const warn = v < 0.5;
+      return div2().text_color(warn ? k["status-warning"] ?? k["text-body"] : k["text-body"]).child((CREDIT_SHORT[n] ?? n.slice(0, 2).toUpperCase()) + " " + fmtCredit(v));
+    })));
+  }
+  creditSection(t) {
+    const credits = this.data?.credits ?? {};
+    const names = Object.keys(credits);
+    if (names.length === 0)
+      return [];
+    const out = [
+      div2().px(12).pt(6).pb(2).font_family(FONTS.hud).font_weight(600).text_size(9).text_color(cp(t)["text-muted"]).child(up("Credits"))
+    ];
+    for (const n of names) {
+      const v = credits[n];
+      const warn = v < 0.5;
+      out.push(h_flex2().px(12).h(22).flex_none().items_center().justify_between().child(div2().font_family(FONTS.hud).font_weight(600).text_size(10.5).text_color(cp(t)["text-body"]).child(up(n))).child(div2().font_family(FONTS.data).text_size(10).text_color(warn ? cp(t)["status-warning"] ?? cp(t)["text-body"] : cp(t)["text-body"]).child(fmtCredit(v))));
+    }
+    return out;
+  }
   section(t, data, label, withModels) {
     const rows = data.providers ?? [];
     const out = [
@@ -556,7 +615,9 @@ class Usage extends View {
     return v_flex2().size_full().min_h(0).bg(t.popover).p(5).text_size(12.5).child(h_flex2().px(8).pb(6).items_center().child(v_flex2().gap(1).flex_1().child(caption(t, "LINK 01 // LEDGER")).child(div2().text_size(12).font_semibold().text_color(t.accent).child("USAGE"))).child(div2().id("usage-close").px(8).h(22).flex().items_center().rounded(R()).text_size(10).font_family(FONTS.hud).font_weight(600).text_color(k["text-muted"]).cursor_pointer().hover((el) => el.bg(t.hover).text_color(t.foreground)).on_click(() => closeOverlay(props().overlay)).child(up("Close")))).when(!this.data && !this.error, (el) => el.child(div2().px(8).text_size(12).text_color(t.dim).child("Reading pi sessions…"))).when(Boolean(this.error), (el) => el.child(div2().px(8).text_size(12).text_color(t.blocked ?? t.muted).child(this.error))).when(Boolean(this.data), (el) => el.child(v_flex2().id("usage-detail").flex_1().min_h(0).overflow_y_scrollbar().children([
       ...this.section(t, this.data.today, "Today", true),
       div2().h(8),
-      ...this.section(t, this.data.all, "All time", true)
+      ...this.section(t, this.data.all, "All time", true),
+      div2().h(8),
+      ...this.creditSection(t)
     ])));
   }
   body(cx) {
@@ -575,7 +636,7 @@ class Usage extends View {
     return card(t, this, () => v_flex2().size_full().min_h(0).text_size(13).child(h_flex2().id("usage-head").px(16).pt(12).pb(5).flex_none().items_center().justify_between().cursor_pointer().on_click(() => this.openDetail()).tooltip("Full usage: all time, per model").child(v_flex2().gap(1).child(caption(t, "LINK 01 // LEDGER")).child(h_flex2().gap(6).items_center().child(div2().text_size(12).font_semibold().text_color(t.accent).child("USAGE")).when(this.busy, (el) => el.child(div2().font_family(FONTS.data).text_size(9).text_color(k["text-muted"]).child("…"))))).child(div2().font_family(FONTS.data).text_size(10).text_color(k["text-muted"]).child(all ? up("All " + fmtCost(all.cost)) : ""))).when(Boolean(this.error), (el) => el.child(div2().px(12).py(4).text_size(11).text_color(t.blocked ?? k["text-muted"]).child("Pi usage unavailable: " + this.error))).when(!this.error && !this.data, (el) => el.child(div2().px(12).py(4).text_size(11).text_color(t.dim).child("Reading pi sessions…"))).when(!this.error && data && rows.length === 0, (el) => el.child(div2().px(12).py(4).text_size(11).text_color(t.dim).child(up("No usage today")))).when(!this.error && rows.length > 0, (el) => el.children([
       ...rows.map((r, i) => this.row(t, r.name, r.cost, r.tok, r.cost === 0 && i > 0)),
       this.totalRow(t, "Today", total?.cost ?? 0, total?.tok ?? 0)
-    ])));
+    ])).when(!this.error && data && Object.keys(data.credits ?? {}).length > 0, (el) => el.child(this.creditLine(t, data.credits))));
   }
   openDetail() {
     openOverlay({ mod: "neon-usage", kind: "popup", width: 340, height: 480, props: { detail: true } });

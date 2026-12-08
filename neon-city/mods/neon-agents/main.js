@@ -419,43 +419,6 @@ function statusLamp(t, emoji, opts = {}) {
     return tone ? div().flex_none().text_size(11).child(emoji) : null;
   return tone ? lamp(cp(t)[tone], { glow: tone !== "border-neutral", ...opts }) : null;
 }
-var CARD_CUT = 14;
-function cardFrame(t, hovered = false, cut = CARD_CUT) {
-  const k = cp(t);
-  if (!CYBER)
-    return [div().absolute().top(0).left(0).right(0).bottom(0).bg(T.chrome ?? k["bg-base"])];
-  const border = hovered ? k["accent-primary"] : k["accent-dim"];
-  const fills = hovered ? [k["bg-tint"], k["bg-accent-subtle"]] : [A(k["bg-tint"], "e6")];
-  const tri = PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("0%", "100%").close().build();
-  const line = PathBuilder.stroke(1).move_to("100%", "0%").line_to("0%", "100%").build();
-  const pieces = (fill) => [
-    div().absolute().top(0).left(0).right(0).bottom(cut).bg(fill),
-    div().absolute().left(0).right(cut).bottom(0).h(cut).bg(fill),
-    div().absolute().right(0).bottom(0).size(cut).child(layer(tri, fill))
-  ];
-  return [
-    ...fills.flatMap(pieces),
-    ...outline(cut, border),
-    div().absolute().right(0).bottom(0).size(cut).child(layer(line, border))
-  ];
-}
-function card(t, view, body, { id = "cp-card", cut = CARD_CUT } = {}) {
-  const lit = !!view.__cardHover;
-  const frame = cardFrame(t, lit, cut);
-  LIT_NOW = false;
-  let content;
-  try {
-    content = typeof body === "function" ? body() : body;
-  } finally {
-    LIT_NOW = false;
-  }
-  return div().id(id).relative().size_full().overflow_hidden().on_hover((on, cx) => {
-    if (view.__cardHover !== on) {
-      view.__cardHover = on;
-      cx.notify();
-    }
-  }).children(frame).child(content);
-}
 function badge(t, label, tone, { solid = false } = {}) {
   const k = cp(t), c = k[tone] ?? tone;
   if (!CYBER)
@@ -650,7 +613,7 @@ class Agents extends View {
     return lamp(k["border-neutral"], { glow: false });
   }
   render(cx) {
-    return card(theme(), this, () => this.body(cx));
+    return this.body(cx);
   }
   body(cx) {
     const t = theme();
@@ -778,11 +741,11 @@ class Agents extends View {
       }).when(kit(), kitHead).when(!kit(), plainHead);
     };
     const rows = collapsed ? list.flatMap(withKids) : groups.flatMap((g) => [header(g), ...this.folded.has(g.id) ? [] : g.members.flatMap(withKids)]);
-    return v_flex2().size_full().min_h(0).text_size(13).when(!collapsed, (el) => el.child(h_flex2().px(16).h(41).pt(14).pb(5).flex_none().items_center().justify_between().child(v_flex2().gap(1).child(caption(t, "LINK 00 // HERDR")).child(div2().text_size(12).font_semibold().text_color(t.accent).child("AGENTS"))).child(iconButton(t, {
+    return v_flex2().size_full().min_h(0).text_size(13).when(!collapsed, (el) => el.child(h_flex2().px(12).h(41).pt(10).pb(5).flex_none().items_center().justify_between().child(v_flex2().gap(1).child(caption(t, "LINK 00 // HERDR")).child(div2().text_size(12).font_semibold().text_color(t.accent).child("AGENTS"))).child(iconButton(t, {
       id: "ag-sort",
       icon: `mods/workspace-chrome/${sort.icon}.svg`,
       onClick: () => openOverlay({ mod: "neon-agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } })
-    }).tooltip(`Sort agents: ${sort.label}`)))).when(list.length === 0 && !collapsed, (el) => el.child(div2().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not."))).child(v_flex2().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows)).when(collapsed, (el) => el.child(h_flex2().h(28).items_center().justify_center().child(div2().id("collapse").text_size(13).text_color(t.dim).hover((s) => s.text_color(t.foreground)).on_click(toggleSidebar).child("»"))));
+    }).tooltip(`Sort agents: ${sort.label}`)))).when(list.length === 0 && !collapsed, (el) => el.child(div2().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not."))).child(v_flex2().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 4).overflow_y_scrollbar().mode("always").children(rows)).when(collapsed, (el) => el.child(h_flex2().h(28).items_center().justify_center().child(div2().id("collapse").text_size(13).text_color(t.dim).hover((s) => s.text_color(t.foreground)).on_click(toggleSidebar).child("»"))));
   }
 }
 export {
