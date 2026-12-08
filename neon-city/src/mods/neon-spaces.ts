@@ -510,7 +510,7 @@ export default class Spaces extends View {
       .children(cutBox(w.active ? A(cyan, "1a") : "#00000000", A(cyan, hovered || w.active ? "59" : "30"), 8))
       .child(div().absolute().left(4).top(6).bottom(6).w(2).bg(k["status-warning"]))
       .child(div().flex_none().w(14).font_family(FONTS.data).text_size(9).text_color(k["text-muted"]).child(String(i + 1).padStart(2, "0")))
-      .child(div().flex_none().size(18).bg(chip).items_center().justify_center().text_size(10.5).font_bold().text_color("#0e0e17").child([...w.name][0]?.toUpperCase() ?? "?"))
+      .child(h_flex().flex_none().size(18).bg(chip).items_center().justify_center().text_size(10.5).font_bold().text_color("#0e0e17").child([...w.name][0]?.toUpperCase() ?? "?"))
       .child(v_flex().flex_1().min_w(0).gap(1)
         .child(div().truncate().font_family(FONTS.hud).font_weight(600).text_size(12).text_color(cyan).child(subject))
         .when(Boolean(sub), (el) => el.child(div().truncate().font_family(FONTS.hud).font_weight(600).text_size(9).text_color(hovered ? k["text-body"] : k["text-muted"]).child(sub))))
