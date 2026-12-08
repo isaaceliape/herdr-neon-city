@@ -210,8 +210,8 @@ export default class Agents extends View {
     const on = k.address === shown;
     return h_flex()
       .id(`sub-${k.address}`)
-      .pl(39)
-      .pr(8)
+      .pl(31)
+      .pr(0)
       .rounded(R())
       .h(26)
       .flex_none()
@@ -379,7 +379,6 @@ export default class Agents extends View {
       const border = active ? null : lit ? k["border-default"] : A(k["accent-primary"], "4d");
       return h_flex()
         .id(`ag-${a.address}`)
-        .mx(10)
         .my(2)
         .pl(12)
         .pr(12)
@@ -483,7 +482,7 @@ export default class Agents extends View {
       .when(!collapsed, (el) =>
         el.child(
           h_flex()
-            .px(16)
+            .px(12)
             .h(41)
             .pt(10)
             .pb(5)
@@ -501,7 +500,7 @@ export default class Agents extends View {
       .when(list.length === 0 && !collapsed, (el) =>
         el.child(div().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
-      .child(v_flex().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows))
+      .child(v_flex().id("ag-list").flex_1().min_h(0).overflow_y_scrollbar().mode("always").children(rows))
       .when(collapsed, (el) =>
         el.child(
           h_flex()

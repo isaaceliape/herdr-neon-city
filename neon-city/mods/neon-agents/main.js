@@ -598,7 +598,7 @@ class Agents extends View {
     const st = kidStatus(k, this.listed);
     const pic = icon(k.program, 14, t.foreground);
     const on = k.address === shown;
-    return h_flex2().id(`sub-${k.address}`).pl(39).pr(8).rounded(R()).h(26).flex_none().gap(0).items_center().text_size(12.5).when(on, (el) => el.bg(t.raised)).hover((s2) => s2.bg(t.hover)).on_click(() => this.listed.has(k.address) ? run("pane.focus", { terminal: k.address }) : this.peek(k.address)).children(s.lines.map((l) => div2().self_start().mt(-4).w(9).h(17).mr(4).flex_none().when(Boolean(l), (el) => el.border_l(1.5).border_color(t.input)).when(l === "└" || l === "├", (el) => el.border_b(1.5).rounded_bl(6)))).when(Boolean(pic), (el) => el.child(div2().mr(8).child(pic))).child(div2().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address)).child(this.status(t, { status: st }, compact));
+    return h_flex2().id(`sub-${k.address}`).pl(31).pr(0).rounded(R()).h(26).flex_none().gap(0).items_center().text_size(12.5).when(on, (el) => el.bg(t.raised)).hover((s2) => s2.bg(t.hover)).on_click(() => this.listed.has(k.address) ? run("pane.focus", { terminal: k.address }) : this.peek(k.address)).children(s.lines.map((l) => div2().self_start().mt(-4).w(9).h(17).mr(4).flex_none().when(Boolean(l), (el) => el.border_l(1.5).border_color(t.input)).when(l === "└" || l === "├", (el) => el.border_b(1.5).rounded_bl(6)))).when(Boolean(pic), (el) => el.child(div2().mr(8).child(pic))).child(div2().flex_1().truncate().text_color(on ? t.foreground : t.muted).child(k.name || k.template || k.program?.name || k.address)).child(this.status(t, { status: st }, compact));
   }
   status(t, a, compact = false) {
     const k = cp(t);
@@ -702,7 +702,7 @@ class Agents extends View {
       const sub = active ? A(k["text-on-accent"], "b3") : tone;
       const fill = active ? k["accent-primary"] : this.hovered === a.address ? k["bg-accent-subtle"] : null;
       const border = active ? null : lit ? k["border-default"] : A(k["accent-primary"], "4d");
-      return h_flex2().id(`ag-${a.address}`).mx(10).my(2).pl(12).pr(12).h(44).flex_none().rounded(R()).items_center().gap(12).relative().cursor_pointer().when(!kit(), (el) => el.rounded(8).when(a.focused, (e) => e.bg(t.selected)).hover((s) => s.bg(t.hover))).when(kit(), (el) => el.children(cutBox(fill, border))).on_hover((on, cx2) => {
+      return h_flex2().id(`ag-${a.address}`).my(2).pl(12).pr(12).h(44).flex_none().rounded(R()).items_center().gap(12).relative().cursor_pointer().when(!kit(), (el) => el.rounded(8).when(a.focused, (e) => e.bg(t.selected)).hover((s) => s.bg(t.hover))).when(kit(), (el) => el.children(cutBox(fill, border))).on_hover((on, cx2) => {
         if (on)
           this.hovered = a.address;
         else if (this.hovered === a.address)
@@ -741,11 +741,11 @@ class Agents extends View {
       }).when(kit(), kitHead).when(!kit(), plainHead);
     };
     const rows = collapsed ? list.flatMap(withKids) : groups.flatMap((g) => [header(g), ...this.folded.has(g.id) ? [] : g.members.flatMap(withKids)]);
-    return v_flex2().size_full().min_h(0).text_size(13).when(!collapsed, (el) => el.child(h_flex2().px(16).h(41).pt(10).pb(5).flex_none().items_center().justify_between().child(v_flex2().gap(1).child(caption(t, "LINK 00 // HERDR")).child(div2().text_size(12).font_semibold().text_color(t.accent).child("AGENTS"))).child(iconButton(t, {
+    return v_flex2().size_full().min_h(0).text_size(13).when(!collapsed, (el) => el.child(h_flex2().px(12).h(41).pt(10).pb(5).flex_none().items_center().justify_between().child(v_flex2().gap(1).child(caption(t, "LINK 00 // HERDR")).child(div2().text_size(12).font_semibold().text_color(t.accent).child("AGENTS"))).child(iconButton(t, {
       id: "ag-sort",
       icon: `mods/workspace-chrome/${sort.icon}.svg`,
       onClick: () => openOverlay({ mod: "neon-agents", kind: "popup", width: 200, height: 140, props: { sortMenu: true } })
-    }).tooltip(`Sort agents: ${sort.label}`)))).when(list.length === 0 && !collapsed, (el) => el.child(div2().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not."))).child(v_flex2().id("ag-list").flex_1().min_h(0).px(collapsed ? 0 : 8).overflow_y_scrollbar().mode("always").children(rows)).when(collapsed, (el) => el.child(h_flex2().h(28).items_center().justify_center().child(div2().id("collapse").text_size(13).text_color(t.dim).hover((s) => s.text_color(t.foreground)).on_click(toggleSidebar).child("»"))));
+    }).tooltip(`Sort agents: ${sort.label}`)))).when(list.length === 0 && !collapsed, (el) => el.child(div2().px(12).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not."))).child(v_flex2().id("ag-list").flex_1().min_h(0).overflow_y_scrollbar().mode("always").children(rows)).when(collapsed, (el) => el.child(h_flex2().h(28).items_center().justify_center().child(div2().id("collapse").text_size(13).text_color(t.dim).hover((s) => s.text_color(t.foreground)).on_click(toggleSidebar).child("»"))));
   }
 }
 export {
