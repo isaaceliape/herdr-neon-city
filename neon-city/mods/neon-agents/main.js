@@ -448,7 +448,6 @@ export default class Agents extends View {
     return v_flex()
       .size_full()
       .min_h(0)
-      .bg(t.chrome)
       .text_size(13)
       .when(!collapsed, (el) =>
         el.child(

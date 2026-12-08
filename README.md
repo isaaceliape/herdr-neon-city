@@ -13,8 +13,11 @@ Ask your Herdr agent to add this layout from the repo URL, or copy the files you
 ```bash
 cp neon-city/layouts/neon-city.json ~/.config/herdr-app/layouts/
 cp -R neon-city/mods/neon-* ~/.config/herdr-app/mods/
+mkdir -p ~/backgrounds && cp neon-city/backgrounds/neon-city.jpg ~/backgrounds/
 herdr-app do layout.switch --name neon-city
 ```
+
+The layout paints `~/backgrounds/neon-city.jpg` (`fit: cover`) behind the cards. The path must be absolute — Herdr doesn't expand `~` or relative paths — so edit the `background.image` value in your installed copy if your home folder differs.
 
 Merge `neon-city/keys.json` into `~/.config/herdr-app/keys.json` for `cmd-shift-p` and `ctrl-f`.
 

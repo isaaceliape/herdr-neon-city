@@ -430,7 +430,7 @@ export default class Files extends View {
     const finding = !this.file && Boolean(this.query);
     const rendered = Boolean(this.file) && this.mdText !== null && this.mdRendered;
     if (rendered && this.blocksFor !== this.mdText) { this.blocks = mdBlocks(this.mdText); this.blocksFor = this.mdText; this.cur = 0; }
-    return v_flex().id("files").size_full().min_h(0).rounded(R()).overflow_hidden().bg(t.chrome).text_color(t.foreground).text_size(13)
+    return v_flex().id("files").size_full().min_h(0).rounded(R()).overflow_hidden().text_color(t.foreground).text_size(13)
       .on_key_down((e, cx) => this.key(e, cx))
       .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
         .when(Boolean(this.file), el => el.child(div().id("files-back").w(20).cursor_pointer().text_color(t.muted).on_click((_e, cx) => { this.show(null); cx.notify(); }).child("←")))

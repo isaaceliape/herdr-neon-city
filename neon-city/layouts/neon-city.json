@@ -16,7 +16,7 @@
             "px": 46
           },
           "window_drag": true,
-          "background": "selected",
+          "background": "#2a1214e6",
           "border": {
             "width": 1,
             "color": "border"
@@ -76,7 +76,7 @@
           "size": {
             "px": 69
           },
-          "background": "selected",
+          "background": "#2a1214e6",
           "border": {
             "width": 1,
             "color": "border"
@@ -178,7 +178,7 @@
               "min": 280,
               "max": 900,
               "hidden": true,
-              "background": "selected",
+              "background": "#2a121480",
               "border": {
                 "width": 1,
                 "color": "border"
@@ -198,7 +198,7 @@
           "size": {
             "px": 28
           },
-          "background": "selected",
+          "background": "#2a1214e6",
           "border": {
             "width": 1,
             "color": "border"
@@ -211,11 +211,8 @@
     }
   ],
   "background": {
-    "gradient": [
-      "#3a0f14",
-      "#0e0e17"
-    ],
-    "angle": 160
+    "image": "/Users/isaaceliape/backgrounds/neon-city.jpg",
+    "fit": "cover"
   },
   "terminal_padding": [
     14,
@@ -252,7 +249,7 @@
     "ansi14": "#b3fbff",
     "ansi15": "#ffffff",
     "canvas": "#05060b00",
-    "chrome": "#07080f00",
+    "chrome": "#2a121480",
     "surface": "#10121f00",
     "popover": "#222325",
     "raised": "#222325",
