@@ -312,45 +312,32 @@ export default class Usage extends View {
       .child(div().w(fill).h(4).flex_none().bg(this.barColor(k, remaining, initial)));
   }
 
-  // Sidebar: one row per credit-capable provider — tick + remaining on the
-  // left, remaining-vs-initial bar on the right. Low or negative balances
-  // take the warning/danger color.
-  creditLine(t, credits) {
+  // Thin bar drawn just below a provider's spend row: fill width =
+  // remaining / initial credit. Track stretches full card width.
+  creditBarRow(t, c) {
     const k = cp(t);
-    const names = Object.keys(credits ?? {});
-    return v_flex()
+    const frac = c.initial > 0 ? Math.max(0, Math.min(1, c.remaining / c.initial)) : 0;
+    const pct = Math.round(frac * 100);
+    return div()
+      .px(12)
+      .pb(3)
       .flex_none()
-      .border_t(1)
-      .border_color(k["border-faint"])
       .child(
         div()
-          .px(12)
-          .pt(3)
-          .font_family(FONTS.hud)
-          .font_weight(600)
-          .text_size(9)
-          .text_color(k["text-muted"])
-          .child(up("Credits")),
-      )
-      .children(
-        names.map((n) => {
-          const c = credits[n];
-          const warn = c.remaining < 0.5;
-          return h_flex()
-            .px(12)
-            .h(20)
-            .flex_none()
-            .items_center()
-            .justify_between()
-            .child(
-              div()
-                .font_family(FONTS.data)
-                .text_size(10)
-                .text_color(warn ? (k["status-warning"] ?? k["text-body"]) : k["text-body"])
-                .child((CREDIT_SHORT[n] ?? n.slice(0, 2).toUpperCase()) + " " + fmtCredit(c.remaining)),
-            )
-            .child(this.creditBar(k, c.remaining, c.initial, 64));
-        }),
+          .h(3)
+          .w("100%")
+          .bg(k["bg-accent-subtle"])
+          .overflow_hidden()
+          .child(
+            div()
+              .absolute()
+              .left(0)
+              .top(0)
+              .h(3)
+              .w(`${pct}%`)
+              .flex_none()
+              .bg(this.barColor(k, c.remaining, c.initial)),
+          ),
       );
   }
 
@@ -582,12 +569,14 @@ export default class Usage extends View {
         )
         .when(!this.error && rows.length > 0, (el) =>
           el.children([
-            ...rows.map((r, i) => this.row(t, r.name, r.cost, r.tok, r.cost === 0 && i > 0)),
+            ...rows.flatMap((r, i) => {
+              const out = [this.row(t, r.name, r.cost, r.tok, r.cost === 0 && i > 0)];
+              const c = data?.credits?.[r.name];
+              if (c) out.push(this.creditBarRow(t, c));
+              return out;
+            }),
             this.totalRow(t, "Today", total?.cost ?? 0, total?.tok ?? 0),
           ]),
-        )
-        .when(!this.error && data && Object.keys(data.credits ?? {}).length > 0, (el) =>
-          el.child(this.creditLine(t, data.credits)),
         ),
     );
   }

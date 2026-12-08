@@ -4,10 +4,9 @@
 // switch, right-click for its menu, drag to reorder.
 
 import { View, div, svg } from "gpui-kit";
-import { iconButton, card, cpTheme, R } from "../shared/cp-tokens.ts";
+import { iconButton, cpTheme, R, cp, cutBox, FONTS, up, A } from "../shared/cp-tokens.ts";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, theme as herdrTheme, shared, setShared, watchFolder, window, layout } from "herdr";
-// The Herdr theme, flipped while this card is hovered (cp-tokens card()).
 const theme = () => cpTheme(herdrTheme());
 
 function find(node, id) {
@@ -52,6 +51,7 @@ export function tone(t, status) {
 
 export default class Spaces extends View {
   at: any;
+  __contractHover: string | null = null;
   born: any;
   busy: any;
   checked: any;
@@ -406,7 +406,10 @@ export default class Spaces extends View {
       .when(g.behind > 0, (el) => el.child(div().flex_none().text_color(t.ansi1).child(`\u2193${g.behind}`)));
   }
 
-  row({ w, i, g, tree }, t) {
+  row(args, t) { return args.tree ? this.treeRow(args, t) : this.contractRow(args, t); }
+
+  // A sub-agent under its parent keeps the old minimal row.
+  treeRow({ w, i, g, tree }, t) {
     const on = w.active;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
@@ -463,6 +466,57 @@ export default class Spaces extends View {
       );
   }
 
+  // A top-level space is a Journal contract item (2126-2227): a cyan hairline frame with the
+  // cut corner, a mono index, the name as the cyan subject over a mono "FROM:" sender line, and
+  // the git tail + status glyph in the right slot. The active space gets the kit's selected
+  // look: a cyan 10% fill inside the same frame.
+  contractRow({ w, i, g, tree }, t) {
+    const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
+    const colors = shared("space.colors") ?? {};
+    const color = colors[w.id] ?? "ansi6";
+    const chip = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
+    const k = cp(t), cyan = k["text-highlight"];
+    const hovered = this.__contractHover === w.id;
+    const subject = up(w.zoomed ? `${w.name} Z` : w.name);
+    const where = g ? [tree || (g.branch ?? "").toLowerCase() === w.name.toLowerCase() ? "" : g.branch, g.name].filter(Boolean).join(" · ") : "";
+    const sub = where ? `FROM: ${up(where)}` : null;
+    return h_flex().id(`space-${w.id}`).relative().mx(2).my(2).pl(9).pr(10).py(4).gap(8).items_center().cursor_pointer()
+      .on_hover((on, cx) => { if (this.__contractHover !== (on ? w.id : null)) { this.__contractHover = on ? w.id : null; cx.notify(); } })
+      .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
+      .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
+        div().absolute().left(0).right(0).h(2).bg(cyan)
+          .when(fromIndex < i, line => line.bottom(0))
+          .when(fromIndex > i, line => line.top(0)),
+      ))
+      .on_mouse_down("left", () => { this.pressed = w.id; this.over = w.id; })
+      .on_mouse_move((_e, cx) => {
+        const source = spaces().find(s => s.id === this.pressed);
+        const over = source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
+        if (this.pressed !== null && this.over !== over) { this.over = over; cx.notify(); }
+      })
+      .on_mouse_up("left", (_e, cx) => {
+        const from = this.pressed;
+        const over = this.over;
+        this.pressed = null;
+        this.over = null;
+        if (from !== null && over === w.id && from !== w.id) {
+          const index = spaces().findIndex(s => s.id === w.id);
+          if (index !== -1) run("space.move", { id: from, index: index + 1 });
+        } else if (from === w.id) run("space.select", { id: w.id });
+        cx.notify();
+      })
+      .on_mouse_down("right", () => this.menu(w))
+      .children(cutBox(w.active ? A(cyan, "1a") : "#00000000", A(cyan, hovered || w.active ? "59" : "30"), 8))
+      .child(div().flex_none().w(14).font_family(FONTS.data).text_size(9).text_color(k["text-muted"]).child(String(i + 1).padStart(2, "0")))
+      .child(div().flex_none().size(18).bg(chip).items_center().justify_center().text_size(10.5).font_bold().text_color("#0e0e17").child([...w.name][0]?.toUpperCase() ?? "?"))
+      .child(v_flex().flex_1().min_w(0).gap(1)
+        .child(div().truncate().font_family(FONTS.hud).font_weight(600).text_size(12).text_color(cyan).child(subject))
+        .when(Boolean(sub), (el) => el.child(div().truncate().font_family(FONTS.hud).font_weight(600).text_size(9).text_color(hovered ? k["text-body"] : k["text-muted"]).child(sub))))
+      .child(h_flex().flex_none().gap(6).items_center()
+        .child(g ? this.gitTail(g, tree, w.name, t) : div())
+        .child(div().flex_none().text_color(tone(t, w.status)).child(glyph(w.status))));
+  }
+
   compact({ w, i }, t) {
     return railCell(h_flex()
       .id(`space-${w.id}`)
@@ -479,8 +533,9 @@ export default class Spaces extends View {
       .child(div().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status))));
   }
 
-  // Content inside the kit card frame (cp-tokens card()).
-  render(cx) { return card(theme(), this, () => this.body()); }
+  // Floating like the tabs and agents: no card frame — the section sits directly on the
+  // background image.
+  render(cx) { return this.body(); }
 
   body() {
     const t = theme();
@@ -498,7 +553,7 @@ export default class Spaces extends View {
     }
     if (changed) setShared("space.colors", kept);
     return v_flex().size_full().min_h(0).text_size(13)
-      .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
+      .child(h_flex().h(35).px(16).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child(div().font_semibold().text_color(t.accent).child("SPACES")))
         .child(iconButton(t, { id: "space-new", icon: "mods/workspace-chrome/plus.svg", onClick: () => run("space.new") })))

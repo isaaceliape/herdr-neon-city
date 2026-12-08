@@ -251,6 +251,9 @@ function isCyber(t) {
   return CYBER_BG.has(String(t?.background ?? "").toLowerCase().slice(0, 7));
 }
 var R = (n = 6) => CYBER ? 0 : n;
+function up(s) {
+  return CYBER ? String(s ?? "").toUpperCase() : String(s ?? "");
+}
 var c7 = (c) => String(c ?? "#808080").slice(0, 7);
 var A = (c, aa) => String(c).length === 9 ? String(c) : String(c).slice(0, 7) + aa;
 var raw = (c, fb) => String(c ?? fb ?? "#808080");
@@ -395,42 +398,19 @@ function iconButton(t, { icon, glyph, ...opts } = {}) {
   const z = SIZES[opts.size ?? "s"];
   return control(t, { ...opts, style: "icon", square: true }).child(icon ? svg(icon).size(z.icon) : div().child(glyph ?? ""));
 }
-var CARD_CUT = 14;
-function cardFrame(t, hovered = false, cut = CARD_CUT) {
-  const k = cp(t);
-  if (!CYBER)
-    return [div().absolute().top(0).left(0).right(0).bottom(0).bg(T.chrome ?? k["bg-base"])];
-  const border = hovered ? k["accent-primary"] : k["accent-dim"];
-  const fills = hovered ? [k["bg-tint"], k["bg-accent-subtle"]] : [A(k["bg-tint"], "e6")];
+function cutBox(fill, border, cut = 8) {
   const tri = PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("0%", "100%").close().build();
   const line = PathBuilder.stroke(1).move_to("100%", "0%").line_to("0%", "100%").build();
-  const pieces = (fill) => [
-    div().absolute().top(0).left(0).right(0).bottom(cut).bg(fill),
-    div().absolute().left(0).right(cut).bottom(0).h(cut).bg(fill),
-    div().absolute().right(0).bottom(0).size(cut).child(layer(tri, fill))
-  ];
-  return [
-    ...fills.flatMap(pieces),
-    ...outline(cut, border),
-    div().absolute().right(0).bottom(0).size(cut).child(layer(line, border))
-  ];
-}
-function card(t, view, body, { id = "cp-card", cut = CARD_CUT } = {}) {
-  const lit = !!view.__cardHover;
-  const frame = cardFrame(t, lit, cut);
-  LIT_NOW = false;
-  let content;
-  try {
-    content = typeof body === "function" ? body() : body;
-  } finally {
-    LIT_NOW = false;
+  const out = [];
+  if (!CYBER) {
+    const box = div().absolute().top(0).left(0).right(0).bottom(0).rounded(8);
+    return fill && !fill.endsWith("00") ? [box.bg(fill)] : [];
   }
-  return div().id(id).relative().size_full().overflow_hidden().on_hover((on, cx) => {
-    if (view.__cardHover !== on) {
-      view.__cardHover = on;
-      cx.notify();
-    }
-  }).children(frame).child(content);
+  if (fill && !fill.endsWith("00"))
+    out.push(div().absolute().top(0).left(0).right(0).bottom(cut).bg(fill), div().absolute().left(0).right(cut).bottom(0).h(cut).bg(fill), div().absolute().right(0).bottom(0).size(cut).child(layer(tri, fill)));
+  if (border)
+    out.push(...outline(cut, border), div().absolute().right(0).bottom(0).size(cut).child(layer(line, border)));
+  return out;
 }
 
 // src/mods/neon-spaces.ts
@@ -468,6 +448,7 @@ function tone(t, status) {
 
 class Spaces extends View {
   at;
+  __contractHover = null;
   born;
   busy;
   checked;
@@ -799,7 +780,10 @@ class Spaces extends View {
     const where2 = [repo, branch].filter(Boolean).join(" · ");
     return h_flex2().flex_1().min_w(0).gap(5).justify_end().items_center().text_size(11.5).text_color(t.dim).when(Boolean(where2), (el) => el.child(div2().min_w(0).truncate().child(where2))).when(g.ahead > 0, (el) => el.child(div2().flex_none().text_color(t.ansi2).child(`↑${g.ahead}`))).when(g.behind > 0, (el) => el.child(div2().flex_none().text_color(t.ansi1).child(`↓${g.behind}`)));
   }
-  row({ w, i, g, tree }, t) {
+  row(args, t) {
+    return args.tree ? this.treeRow(args, t) : this.contractRow(args, t);
+  }
+  treeRow({ w, i, g, tree }, t) {
     const on = w.active;
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex((s) => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
@@ -829,11 +813,50 @@ class Spaces extends View {
       cx.notify();
     }).on_mouse_down("right", () => this.menu(w)).child(h_flex2().gap(9).items_center().when(Boolean(tree), (el) => el.pl(22).child(svg2("mods/workspace-chrome/branch.svg").size(13).text_color(t.dim))).when(!tree, (el) => el.child(h_flex2().size(18).flex_none().rounded(R()).bg(fill).items_center().justify_center().text_size(10.5).font_bold().text_color("#ffffff").child([...w.name][0]?.toUpperCase() ?? "?"))).child(div2().flex_shrink(0).max_w(150).truncate().text_color(t.foreground).child(w.name)).child(g ? this.gitTail(g, tree, w.name, t) : div2().flex_1()));
   }
+  contractRow({ w, i, g, tree }, t) {
+    const fromIndex = this.pressed === null ? -1 : spaces().findIndex((s) => s.id === this.pressed);
+    const colors = shared("space.colors") ?? {};
+    const color = colors[w.id] ?? "ansi6";
+    const chip = color.startsWith("#") ? color : MARK[color] ?? t[color];
+    const k = cp(t), cyan = k["text-highlight"];
+    const hovered = this.__contractHover === w.id;
+    const subject = up(w.zoomed ? `${w.name} Z` : w.name);
+    const where2 = g ? [tree || (g.branch ?? "").toLowerCase() === w.name.toLowerCase() ? "" : g.branch, g.name].filter(Boolean).join(" · ") : "";
+    const sub = where2 ? `FROM: ${up(where2)}` : null;
+    return h_flex2().id(`space-${w.id}`).relative().mx(2).my(2).pl(9).pr(10).py(4).gap(8).items_center().cursor_pointer().on_hover((on, cx) => {
+      if (this.__contractHover !== (on ? w.id : null)) {
+        this.__contractHover = on ? w.id : null;
+        cx.notify();
+      }
+    }).when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5)).when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(div2().absolute().left(0).right(0).h(2).bg(cyan).when(fromIndex < i, (line) => line.bottom(0)).when(fromIndex > i, (line) => line.top(0)))).on_mouse_down("left", () => {
+      this.pressed = w.id;
+      this.over = w.id;
+    }).on_mouse_move((_e, cx) => {
+      const source = spaces().find((s) => s.id === this.pressed);
+      const over = source && (source.machine ?? null) === (w.machine ?? null) ? w.id : null;
+      if (this.pressed !== null && this.over !== over) {
+        this.over = over;
+        cx.notify();
+      }
+    }).on_mouse_up("left", (_e, cx) => {
+      const from = this.pressed;
+      const over = this.over;
+      this.pressed = null;
+      this.over = null;
+      if (from !== null && over === w.id && from !== w.id) {
+        const index = spaces().findIndex((s) => s.id === w.id);
+        if (index !== -1)
+          run("space.move", { id: from, index: index + 1 });
+      } else if (from === w.id)
+        run("space.select", { id: w.id });
+      cx.notify();
+    }).on_mouse_down("right", () => this.menu(w)).children(cutBox(w.active ? A(cyan, "1a") : "#00000000", A(cyan, hovered || w.active ? "59" : "30"), 8)).child(div2().flex_none().w(14).font_family(FONTS.data).text_size(9).text_color(k["text-muted"]).child(String(i + 1).padStart(2, "0"))).child(div2().flex_none().size(18).bg(chip).items_center().justify_center().text_size(10.5).font_bold().text_color("#0e0e17").child([...w.name][0]?.toUpperCase() ?? "?")).child(v_flex2().flex_1().min_w(0).gap(1).child(div2().truncate().font_family(FONTS.hud).font_weight(600).text_size(12).text_color(cyan).child(subject)).when(Boolean(sub), (el) => el.child(div2().truncate().font_family(FONTS.hud).font_weight(600).text_size(9).text_color(hovered ? k["text-body"] : k["text-muted"]).child(sub)))).child(h_flex2().flex_none().gap(6).items_center().child(g ? this.gitTail(g, tree, w.name, t) : div2()).child(div2().flex_none().text_color(tone(t, w.status)).child(glyph(w.status))));
+  }
   compact({ w, i }, t) {
     return railCell(h_flex2().id(`space-${w.id}`).relative().w(RAIL_CELL).h(26).rounded(R()).justify_center().items_center().when(w.active, (el) => el.bg(t.selected)).when(!w.active, (el) => el.hover((s) => s.bg(t.hover))).on_click(() => run("space.select", { id: w.id })).child(div2().text_color(w.active ? t.foreground : t.muted).child(String(i + 1))).child(div2().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status))));
   }
   render(cx) {
-    return card(theme(), this, () => this.body());
+    return this.body();
   }
   body() {
     const t = theme();
@@ -852,7 +875,7 @@ class Spaces extends View {
     }
     if (changed)
       setShared("space.colors", kept);
-    return v_flex2().size_full().min_h(0).text_size(13).child(h_flex2().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim).when(collapsed, (el) => el.pl(0).pr(0).justify_center()).when(!collapsed, (el) => el.child(div2().font_semibold().text_color(t.accent).child("SPACES"))).child(iconButton(t, { id: "space-new", icon: "mods/workspace-chrome/plus.svg", onClick: () => run("space.new") }))).child(v_flex2().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always").on_mouse_up("left", (_e, cx) => {
+    return v_flex2().size_full().min_h(0).text_size(13).child(h_flex2().h(35).px(16).items_center().justify_between().text_size(11.5).text_color(t.dim).when(collapsed, (el) => el.pl(0).pr(0).justify_center()).when(!collapsed, (el) => el.child(div2().font_semibold().text_color(t.accent).child("SPACES"))).child(iconButton(t, { id: "space-new", icon: "mods/workspace-chrome/plus.svg", onClick: () => run("space.new") }))).child(v_flex2().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always").on_mouse_up("left", (_e, cx) => {
       this.pressed = null;
       cx.notify();
     }).children(this.grouped(t, collapsed)));
