@@ -360,7 +360,7 @@ class Pane extends View {
     const pane = p.pane;
     const bottom = paneFrame(layout())?.header?.position === "bottom";
     const tone = st === "working" ? "status-success" : st === "blocked" ? "status-danger" : st === "done" ? "status-warning" : "accent-dim";
-    return h_flex2().id(`pane-head-${pane}`).size_full().px(10).gap(8).items_center().bg(p.focused ? k["bg-tint"] : k["bg-base"]).when(bottom, (el) => el.border_t(1)).when(!bottom, (el) => el.border_b(1)).border_color(k["accent-dim"]).on_hover((hovered, cx2) => {
+    return h_flex2().id(`pane-head-${pane}`).size_full().px(10).gap(8).items_center().on_hover((hovered, cx2) => {
       this.hovered = hovered;
       cx2.notify();
     }).on_click(() => run("pane.focus", { pane })).child(lamp(k[tone], { glow: st === "working" || st === "blocked" || st === "done" })).when(Boolean(pic), (el) => el.child(pic)).child(div2().flex_none().truncate().max_w(260).font_family(FONTS.hud).font_weight(700).text_size(12).text_color(k["accent-primary"]).child(up(name))).when(st === "blocked", (el) => el.child(badge(t, "Needs you", "status-danger", { solid: true }))).child(div2().flex_1()).when(!this.hovered, (el) => el.child(div2().flex_none().truncate().max_w(420).font_family(FONTS.hud).font_weight(600).text_size(10).text_color(k["text-muted"]).child(up(folder(p.cwd))))).when(this.hovered, (el) => el.child(this.button(t, `ph-r-${pane}`, "split-right", "pane.split", { direction: "right", pane })).child(this.button(t, `ph-d-${pane}`, "split-down", "pane.split", { direction: "down", pane })).child(this.button(t, `ph-z-${pane}`, p.zoomed ? "unzoom" : "zoom", "pane.zoom", { pane })).child(this.button(t, `ph-x-${pane}`, "close", "pane.close", { pane })));

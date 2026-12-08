@@ -149,14 +149,14 @@
                     "height": 30,
                     "position": "top"
                   },
-                  "background": "#0a0b1480",
+                  "background": "#00000000",
                   "border": {
-                    "width": 1,
-                    "color": "#00f0ff55"
+                    "width": 0,
+                    "color": "#00000000"
                   },
                   "focus": {
-                    "width": 2,
-                    "color": "accent"
+                    "width": 0,
+                    "color": "#00000000"
                   },
                   "radius": 0,
                   "gap": 10,
