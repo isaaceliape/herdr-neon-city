@@ -418,43 +418,6 @@ function statusLamp(t, emoji, opts = {}) {
     return tone ? div().flex_none().text_size(11).child(emoji) : null;
   return tone ? lamp(cp(t)[tone], { glow: tone !== "border-neutral", ...opts }) : null;
 }
-var CARD_CUT = 14;
-function cardFrame(t, hovered = false, cut = CARD_CUT) {
-  const k = cp(t);
-  if (!CYBER)
-    return [div().absolute().top(0).left(0).right(0).bottom(0).bg(T.chrome ?? k["bg-base"])];
-  const border = hovered ? k["accent-primary"] : k["accent-dim"];
-  const fills = hovered ? [k["bg-tint"], k["bg-accent-subtle"]] : [A(k["bg-tint"], "e6")];
-  const tri = PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("0%", "100%").close().build();
-  const line = PathBuilder.stroke(1).move_to("100%", "0%").line_to("0%", "100%").build();
-  const pieces = (fill) => [
-    div().absolute().top(0).left(0).right(0).bottom(cut).bg(fill),
-    div().absolute().left(0).right(cut).bottom(0).h(cut).bg(fill),
-    div().absolute().right(0).bottom(0).size(cut).child(layer(tri, fill))
-  ];
-  return [
-    ...fills.flatMap(pieces),
-    ...outline(cut, border),
-    div().absolute().right(0).bottom(0).size(cut).child(layer(line, border))
-  ];
-}
-function card(t, view, body, { id = "cp-card", cut = CARD_CUT } = {}) {
-  const lit = !!view.__cardHover;
-  const frame = cardFrame(t, lit, cut);
-  LIT_NOW = false;
-  let content;
-  try {
-    content = typeof body === "function" ? body() : body;
-  } finally {
-    LIT_NOW = false;
-  }
-  return div().id(id).relative().size_full().overflow_hidden().on_hover((on, cx) => {
-    if (view.__cardHover !== on) {
-      view.__cardHover = on;
-      cx.notify();
-    }
-  }).children(frame).child(content);
-}
 
 // src/mods/neon-tabs.ts
 import { h_flex as h_flex2, ScrollHandle } from "gpui-base";
@@ -516,7 +479,7 @@ class Tabs extends View {
     localStorage.setItem("panels", JSON.stringify(this.panels));
   }
   render(cx) {
-    return card(theme(), this, () => this.body());
+    return this.body();
   }
   body() {
     const t = theme();
@@ -537,8 +500,9 @@ class Tabs extends View {
       const full = /^tb\d+$/.test(c.name) ? program?.name ?? "Terminal" : c.name;
       const emoji = Object.keys(STATUS_EMOJI).find((e) => full.startsWith(e));
       const name = emoji ? full.slice(emoji.length).trimStart() : full;
-      const k = cp(t), ink = c.active ? k["accent-primary"] : k["text-body"];
-      return h_flex2().id(`tab-${c.id}`).relative().h(26).px(8).gap(6).flex_none().items_center().cursor_pointer().font_family(FONTS.hud).font_weight(700).text_size(12).text_color(ink).when(!c.active, (el) => el.hover((s) => s.text_color(k["text-primary"]).bg(k["bg-accent-subtle"]))).child(div2().absolute().left(0).right(0).bottom(0).h(2).bg(c.active ? k["accent-primary"] : "#00000000")).when(i <= active, (el) => el.on_size_change((_size, cx) => {
+      const k = cp(t);
+      const ink = c.active ? k["status-warning"] : k["text-muted"];
+      return h_flex2().id(`tab-${c.id}`).relative().h(30).px(10).gap(8).flex_none().items_center().cursor_pointer().font_family(FONTS.hud).font_weight(600).text_size(11.5).text_color(ink).when(!c.active, (el) => el.hover((s) => s.text_color(k["yellow-300"]))).child(div2().absolute().left(0).right(0).bottom(0).h(c.active ? 3 : 1).bg(c.active ? k["status-warning"] : A(k["yellow-700"], "99"))).when(i <= active, (el) => el.on_size_change((_size, cx) => {
         this.scroll.scroll_to_item(active);
         cx.notify();
       })).on_mouse_down("left", (e, cx) => {
@@ -556,7 +520,7 @@ class Tabs extends View {
       }).on_mouse_down("right", (_e, cx) => {
         cx.stop_propagation();
         openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } });
-      }).when(Boolean(program?.icon), (el) => el.child(program.tint ? svg2(program.icon).size(13).text_color(ink) : image(program.icon).size(13))).when(Boolean(emoji), (el) => el.child(statusLamp(t, emoji))).child(div2().max_w(170).truncate().child(up(c.zoomed ? `${name} Z` : name))).when(c.status === "working", (el) => el.child(svg2("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(c.active ? ink : t.working).spin(900))).when(c.status === "blocked" || c.status === "done", (el) => el.child(div2().size(6).rounded(3).bg(t[c.status]))).when(c.active, (el) => el.child(div2().id(`close-${c.id}`).text_color(ink).on_mouse_down("left", stop).on_click((_e, cx) => {
+      }).child(div2().size(22).flex_none().flex().items_center().justify_center().border_1().border_color(c.active ? A(k["status-warning"], "cc") : A(k["yellow-700"], "99")).child(Boolean(program?.icon) ? program.tint ? svg2(program.icon).size(12).text_color(ink) : image(program.icon).size(12) : div2().font_family(FONTS.data).text_size(10).text_color(ink).child(name.slice(0, 1).toUpperCase()))).when(Boolean(emoji), (el) => el.child(statusLamp(t, emoji))).child(div2().max_w(170).truncate().child(up(c.zoomed ? `${name} Z` : name))).when(c.status === "working", (el) => el.child(svg2("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(c.active ? ink : t.working).spin(900))).when(c.status === "blocked" || c.status === "done", (el) => el.child(div2().size(6).rounded(3).bg(t[c.status]))).when(c.active, (el) => el.child(div2().id(`close-${c.id}`).text_color(ink).on_mouse_down("left", stop).on_click((_e, cx) => {
         cx.stop_propagation();
         run("tab.close", { id: c.id });
       }).child(svg2("mods/pane/close.svg").size(12))));

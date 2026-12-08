@@ -60,6 +60,24 @@
                 "color": "#00000000"
               },
               "radius": 0
+            },
+            {
+              "id": "usage",
+              "type": "block",
+              "content": {
+                "mod": "neon-usage"
+              },
+              "size": {
+                "px": 170
+              },
+              "min": 110,
+              "resizable": true,
+              "background": "#00000000",
+              "border": {
+                "width": 0,
+                "color": "#00000000"
+              },
+              "radius": 0
             }
           ],
           "gap": 10

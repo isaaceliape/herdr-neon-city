@@ -1,5 +1,5 @@
 import { View, div, svg, image } from "gpui-kit";
-import { cp, isCyber, control, button as cpButton, iconButton, statusLamp, STATUS_EMOJI, card, cpTheme, FONTS, R, up } from "../shared/cp-tokens.ts";
+import { cp, isCyber, control, button as cpButton, iconButton, statusLamp, STATUS_EMOJI, card, cpTheme, FONTS, R, up, cutBox, A } from "../shared/cp-tokens.ts";
 import { h_flex, ScrollHandle } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme as herdrTheme, themes, window, shared, layout, settings } from "herdr";
 // The Herdr theme, flipped while this card is hovered (cp-tokens card()).
@@ -58,7 +58,9 @@ export default class Tabs extends View {
   }
 
   // Content inside the kit card frame (cp-tokens card()).
-  render(cx) { return card(theme(), this, () => this.body()); }
+  // Floating tabs, as in the reference: no card at all — the bar sits directly on the layout's
+  // transparent tabs block with the background image showing behind it.
+  render(cx) { return this.body(); }
 
   body() {
     const t = theme();
@@ -80,13 +82,15 @@ export default class Tabs extends View {
       // A status emoji at the start of a tab name becomes a kit status lamp.
       const emoji = Object.keys(STATUS_EMOJI).find((e) => full.startsWith(e));
       const name = emoji ? full.slice(emoji.length).trimStart() : full;
-      // Kit header tabs (Navigation & Tabs): text with an icon; the active tab is accent text over a
-      // 2px accent underline, the others body text that lights on hover.
-      const k = cp(t), ink = c.active ? k["accent-primary"] : k["text-body"];
-      return h_flex().id(`tab-${c.id}`).relative().h(26).px(8).gap(6).flex_none().items_center().cursor_pointer()
-        .font_family(FONTS.hud).font_weight(700).text_size(12).text_color(ink)
-        .when(!c.active, el => el.hover(s => s.text_color(k["text-primary"]).bg(k["bg-accent-subtle"])))
-        .child(div().absolute().left(0).right(0).bottom(0).h(2).bg(c.active ? k["accent-primary"] : "#00000000"))
+      // The Vendor's section tabs (02 Vendor): a bordered icon box, an uppercase label, and an
+      // underline on every tab — the active one yellow with a 3px yellow rule, the rest grey over
+      // a dim yellow-700 hairline.
+      const k = cp(t);
+      const ink = c.active ? k["status-warning"] : k["text-muted"];
+      return h_flex().id(`tab-${c.id}`).relative().h(30).px(10).gap(8).flex_none().items_center().cursor_pointer()
+        .font_family(FONTS.hud).font_weight(600).text_size(11.5).text_color(ink)
+        .when(!c.active, el => el.hover(s => s.text_color(k["yellow-300"])))
+        .child(div().absolute().left(0).right(0).bottom(0).h(c.active ? 3 : 1).bg(c.active ? k["status-warning"] : A(k["yellow-700"], "99")))
         // A rename or status dot on this or an earlier tab can push the active one out.
         .when(i <= active, el => el.on_size_change((_size, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
@@ -96,7 +100,11 @@ export default class Tabs extends View {
           else run("tab.select", { id: c.id });
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
-        .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(13).text_color(ink) : image(program.icon).size(13)))
+        .child(div().size(22).flex_none().flex().items_center().justify_center().border_1()
+          .border_color(c.active ? A(k["status-warning"], "cc") : A(k["yellow-700"], "99"))
+          .child(Boolean(program?.icon)
+            ? (program.tint ? svg(program.icon).size(12).text_color(ink) : image(program.icon).size(12))
+            : div().font_family(FONTS.data).text_size(10).text_color(ink).child(name.slice(0, 1).toUpperCase())))
         .when(Boolean(emoji), el => el.child(statusLamp(t, emoji)))
         .child(div().max_w(170).truncate().child(up(c.zoomed ? `${name} Z` : name)))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(c.active ? ink : t.working).spin(900)))
