@@ -229,7 +229,7 @@
     }
   ],
   "background": {
-    "image": "/Users/isaaceliape/backgrounds/neon-city.jpg",
+    "image": "/Users/isaaceliape/backgrounds/neon-city-dark.jpg",
     "fit": "cover"
   },
   "terminal_padding": [
