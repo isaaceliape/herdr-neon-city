@@ -734,6 +734,7 @@ class Spaces extends View {
     if (!remote.length)
       return loading(null) && !rows.length ? [loadingRow(null)] : rows.map(draw);
     const machineNames = [null, ...remote];
+    const kitYellow = cp(t)["status-warning"];
     return machineNames.flatMap((m) => {
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
       const repair = this.reconnecting[m];
@@ -742,7 +743,7 @@ class Spaces extends View {
       const rebuilt = this.rebuilt(machine) || !!repair;
       const login = machine?.state === "needs_login" ? `hc machine login ${m}` : null;
       const folded = this.folded.has(m);
-      const icon = svg2(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
+      const icon = svg2(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none().text_color(kitYellow);
       const badge = div2().absolute().right(-3).bottom(-2).size(6).rounded(3).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
       const head = h_flex2().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim).when(collapsed, (el) => el.mt(4).w(RAIL_CELL).justify_center().rounded(6).tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer")).cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => {
         if (collapsed && login) {
@@ -752,7 +753,7 @@ class Spaces extends View {
         folded ? this.folded.delete(m) : this.folded.add(m);
         localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
         cx.notify();
-      }).when(!collapsed, (el) => el.child(icon)).when(collapsed, (el) => el.child(div2().relative().flex_none().child(icon).when(Boolean(m), (el2) => el2.child(badge)))).when(!collapsed, (el) => el.child(div2().flex_1().truncate().child(m ?? "This computer")).when(!connected && !rebuilt && !login, (el2) => el2.child(div2().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " ")))).when(rebuilt, (el2) => el2.child(h_flex2().flex_none().gap(3).items_center().child(div2().max_w(140).truncate().child(repair?.error || "rebuilt ·")).child(div2().id(`machine-connect-${m}`).text_color(repair?.error ? t.blocked : t.muted).hover((s) => s.text_color(t.foreground)).tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.").on_click((_e, cx) => {
+      }).when(!collapsed, (el) => el.child(icon)).when(collapsed, (el) => el.child(div2().relative().flex_none().child(icon).when(Boolean(m), (el2) => el2.child(badge)))).when(!collapsed, (el) => el.child(div2().flex_1().truncate().font_family(FONTS.hud).font_weight(600).text_color(kitYellow).child(up(m ?? "This computer"))).when(!connected && !rebuilt && !login, (el2) => el2.child(div2().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " ")))).when(rebuilt, (el2) => el2.child(h_flex2().flex_none().gap(3).items_center().child(div2().max_w(140).truncate().child(repair?.error || "rebuilt ·")).child(div2().id(`machine-connect-${m}`).text_color(repair?.error ? t.blocked : t.muted).hover((s) => s.text_color(t.foreground)).tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.").on_click((_e, cx) => {
         cx.stop_propagation();
         this.reconnect(machine, cx);
       }).child(repair?.busy ? "Connecting…" : "Connect")))).when(connected, (el2) => el2.child(div2().id(`machine-add-${m ?? "local"}`).flex_none().px(4).rounded(4).hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => {
