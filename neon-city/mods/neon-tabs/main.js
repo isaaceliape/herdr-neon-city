@@ -394,10 +394,6 @@ function control(t, { id, style = "secondary", size = "s", selected = false, dis
   }
   return el;
 }
-function button(t, { label, icon, ...opts }) {
-  const z = SIZES[opts.size ?? "s"];
-  return control(t, opts).when(Boolean(icon), (el) => el.child(svg(icon).size(z.icon))).when(label != null, (el) => el.child(up(label)));
-}
 function iconButton(t, { icon, glyph, ...opts } = {}) {
   const z = SIZES[opts.size ?? "s"];
   return control(t, { ...opts, style: "icon", square: true }).child(icon ? svg(icon).size(z.icon) : div().child(glyph ?? ""));
@@ -418,6 +414,20 @@ function statusLamp(t, emoji, opts = {}) {
     return tone ? div().flex_none().text_size(11).child(emoji) : null;
   return tone ? lamp(cp(t)[tone], { glow: tone !== "border-neutral", ...opts }) : null;
 }
+function cutBox(fill, border, cut = 8) {
+  const tri = PathBuilder.fill().move_to("0%", "0%").line_to("100%", "0%").line_to("0%", "100%").close().build();
+  const line = PathBuilder.stroke(1).move_to("100%", "0%").line_to("0%", "100%").build();
+  const out = [];
+  if (!CYBER) {
+    const box = div().absolute().top(0).left(0).right(0).bottom(0).rounded(8);
+    return fill && !fill.endsWith("00") ? [box.bg(fill)] : [];
+  }
+  if (fill && !fill.endsWith("00"))
+    out.push(div().absolute().top(0).left(0).right(0).bottom(cut).bg(fill), div().absolute().left(0).right(cut).bottom(0).h(cut).bg(fill), div().absolute().right(0).bottom(0).size(cut).child(layer(tri, fill)));
+  if (border)
+    out.push(...outline(cut, border), div().absolute().right(0).bottom(0).size(cut).child(layer(line, border)));
+  return out;
+}
 
 // src/mods/neon-tabs.ts
 import { h_flex as h_flex2, ScrollHandle } from "gpui-base";
@@ -435,6 +445,7 @@ function find(node, id) {
 }
 
 class Tabs extends View {
+  __panelHover = null;
   panels;
   pending;
   pressed;
@@ -494,7 +505,7 @@ class Tabs extends View {
         this.scroll.scroll_to_item(active);
     }
     const stop = (_e, cx) => cx.stop_propagation();
-    const button2 = (id, label, action) => div2().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(R()).text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground)).on_mouse_down("left", stop).on_click(action).child(label);
+    const button = (id, label, action) => div2().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(R()).text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground)).on_mouse_down("left", stop).on_click(action).child(label);
     const item = (c, i) => {
       const program = panes().find((p) => p.tab === c.id && p.program?.agent)?.program ?? panes().find((p) => p.tab === c.id)?.program;
       const full = /^tb\d+$/.test(c.name) ? program?.name ?? "Terminal" : c.name;
@@ -532,14 +543,21 @@ class Tabs extends View {
     this.syncPanel(space, panel, body, enabled);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
-      return button(t, { id: `panel-${id}`, label, icon, style: on ? "primary" : "secondary" }).on_mouse_down("left", stop).on_click(() => {
+      const k = cp(t), y = k["status-warning"];
+      const hovered = this.__panelHover === id;
+      return h_flex2().id(`panel-${id}`).relative().flex_none().h(26).px(12).gap(6).items_center().cursor_pointer().font_family(FONTS.hud).font_weight(600).text_size(11).text_color(on ? k["text-on-accent"] : y).on_hover((hov, cx) => {
+        if (this.__panelHover !== (hov ? id : null)) {
+          this.__panelHover = hov ? id : null;
+          cx.notify();
+        }
+      }).on_mouse_down("left", stop).on_click(() => {
         if (on)
           run("layout.hide", { id: "panel" });
         else {
           run("layout.select", { stack: "panel-body", child: id });
           run("layout.show", { id: "panel" });
         }
-      });
+      }).children(cutBox(on ? A(y, "26") : hovered ? A(y, "14") : "#00000000", on ? y : A(k["yellow-700"], "cc"), 6)).child(svg2(icon).size(13).flex_none().text_color(on ? k["text-on-accent"] : y)).child(up(label));
     };
     return h_flex2().size_full().min_w(0).pl(Math.max(lightsPadding, 14)).pr(14).gap(3).items_center().on_mouse_up("left", () => {
       this.pressed = null;
@@ -551,7 +569,7 @@ class Tabs extends View {
         this.scroll.scroll_to_item(active);
         cx.notify();
       }
-    }).children(shown.map(item))).child(iconButton(t, { id: "tab-new", icon: "mods/workspace-chrome/plus.svg", onClick: () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }) }).on_mouse_down("left", stop)).when(enabled.includes("files"), (el) => el.child(panelButton("files", "Files", "mods/files/file.svg"))).when(enabled.includes("changes"), (el) => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg"))).when(w?.buttons, (el) => el.child(button2("minimize", w.platform === "windows" ? svg2("mods/neon-tabs/win-min.svg").size(16) : "−", () => run("window.minimize"))).child(button2("maximize", w.platform === "windows" ? svg2(`mods/neon-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize"))).child(button2("close-window", w.platform === "windows" ? svg2("mods/neon-tabs/win-close.svg").size(16) : svg2("mods/pane/close.svg").size(13), () => run("window.close"))));
+    }).children(shown.map(item))).child(iconButton(t, { id: "tab-new", icon: "mods/workspace-chrome/plus.svg", onClick: () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 }) }).on_mouse_down("left", stop)).when(enabled.includes("files"), (el) => el.child(panelButton("files", "Files", "mods/files/file.svg"))).when(enabled.includes("changes"), (el) => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg"))).when(w?.buttons, (el) => el.child(button("minimize", w.platform === "windows" ? svg2("mods/neon-tabs/win-min.svg").size(16) : "−", () => run("window.minimize"))).child(button("maximize", w.platform === "windows" ? svg2(`mods/neon-tabs/${w.maximized ? "win-restore" : "win-max"}.svg`).size(16) : "□", () => run("window.maximize"))).child(button("close-window", w.platform === "windows" ? svg2("mods/neon-tabs/win-close.svg").size(16) : svg2("mods/pane/close.svg").size(13), () => run("window.close"))));
   }
 }
 export {

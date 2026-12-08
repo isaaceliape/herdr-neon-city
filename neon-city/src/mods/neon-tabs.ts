@@ -15,6 +15,7 @@ function find(node, id) {
 }
 
 export default class Tabs extends View {
+  __panelHover: string | null = null;
   panels: any;
   pending: any;
   pressed: any;
@@ -121,12 +122,21 @@ export default class Tabs extends View {
     this.syncPanel(space, panel, body, enabled);
     const panelButton = (id, label, icon) => {
       const on = panel && !panel.hidden && body?.active === id;
-      // Kit buttons: secondary, primary while its panel is open.
-      return cpButton(t, { id: `panel-${id}`, label, icon, style: on ? "primary" : "secondary" }).on_mouse_down("left", stop)
+      // The Vendor's buttons in yellow: cut-corner outline while closed, solid yellow with ink
+      // text while its panel is open.
+      const k = cp(t), y = k["status-warning"];
+      const hovered = this.__panelHover === id;
+      return h_flex().id(`panel-${id}`).relative().flex_none().h(26).px(12).gap(6).items_center().cursor_pointer()
+        .font_family(FONTS.hud).font_weight(600).text_size(11).text_color(on ? k["text-on-accent"] : y)
+        .on_hover((hov, cx) => { if (this.__panelHover !== (hov ? id : null)) { this.__panelHover = hov ? id : null; cx.notify(); } })
+        .on_mouse_down("left", stop)
         .on_click(() => {
           if (on) run("layout.hide", { id: "panel" });
           else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
-        });
+        })
+        .children(cutBox(on ? A(y, "26") : hovered ? A(y, "14") : "#00000000", on ? y : A(k["yellow-700"], "cc"), 6))
+        .child(svg(icon).size(13).flex_none().text_color(on ? k["text-on-accent"] : y))
+        .child(up(label));
     };
     return h_flex().size_full().min_w(0).pl(Math.max(lightsPadding, 14)).pr(14).gap(3).items_center()
       .on_mouse_up("left", () => { this.pressed = null; })
