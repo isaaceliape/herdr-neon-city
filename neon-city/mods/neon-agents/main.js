@@ -698,10 +698,10 @@ class Agents extends View {
       const name = nameEmoji ? String(fullName).slice(nameEmoji.length).trimStart() : fullName;
       const k = cp(t), lit = a.focused || this.hovered === a.address, active = a.focused;
       const tone = k[AGENT_TONE[a.status] ?? "border-neutral"];
-      const ink = active ? k["text-on-accent"] : this.hovered === a.address ? k["text-highlight"] : idle ? k["text-muted"] : k["text-primary"];
-      const sub = active ? A(k["text-on-accent"], "b3") : tone;
-      const fill = active ? k["accent-primary"] : this.hovered === a.address ? k["bg-accent-subtle"] : null;
-      const border = active ? null : lit ? k["border-default"] : A(k["accent-primary"], "4d");
+      const ink = active ? k["accent-primary"] : this.hovered === a.address ? k["text-highlight"] : idle ? k["text-muted"] : k["text-primary"];
+      const sub = active ? k["status-warning"] : tone;
+      const fill = active ? k["bg-tint"] : this.hovered === a.address ? k["bg-accent-subtle"] : null;
+      const border = active ? k["border-subtle"] : lit ? k["border-default"] : A(k["accent-primary"], "4d");
       return h_flex2().id(`ag-${a.address}`).my(2).pl(12).pr(12).h(44).flex_none().rounded(R()).items_center().gap(12).relative().cursor_pointer().when(!kit(), (el) => el.rounded(8).when(a.focused, (e) => e.bg(t.selected)).hover((s) => s.bg(t.hover))).when(kit(), (el) => el.children(cutBox(fill, border))).on_hover((on, cx2) => {
         if (on)
           this.hovered = a.address;
@@ -712,10 +712,10 @@ class Agents extends View {
         cx2.stop_propagation();
         this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
         cx2.notify();
-      })).child(pic))).child(v_flex2().flex_1().min_w(0).gap(1).children([
+      })).child(active ? svg2("mods/neon-agents/diamond.svg").size(14).text_color(k["status-info"]) : pic))).child(v_flex2().flex_1().min_w(0).gap(1).children([
         h_flex2().min_w(0).gap(5).items_center().when(Boolean(nameEmoji), (el) => el.child(statusLamp(t, nameEmoji))).child(div2().min_w(0).max_w(200).truncate().font_family(FONTS.hud).font_weight(600).text_size(13).text_color(ink).child(up(name))),
         h_flex2().min_w(0).gap(5).items_center().child(div2().truncate().font_family(FONTS.hud).font_weight(600).text_size(8).text_color(sub).child(up(STATUS_LABEL[a.status] ?? a.status))).when(Boolean(machine), (el) => el.child(div2().truncate().font_family(FONTS.hud).font_weight(600).text_size(8).text_color(sub).child(up(machine)))).when(subs.length > 0, (el) => el.child(fold(a, subs)))
-      ])).when(this.hovered === a.address, (el) => el.child(pin)).when(this.hovered !== a.address && Boolean(when), (el) => el.child(div2().flex_none().font_family(FONTS.data).text_size(10).text_color(active ? sub : k["text-muted"]).child(`[ ${duration(now - when)} ]`))).child(this.status(t, a, byPriority && !isPinned));
+      ])).when(this.hovered === a.address, (el) => el.child(pin)).when(this.hovered !== a.address && Boolean(when), (el) => el.child(div2().flex_none().font_family(FONTS.data).text_size(10).text_color(active ? sub : k["text-muted"]).child(`[ ${duration(now - when)} ]`))).child(active ? svg2("mods/neon-agents/diamond-solid.svg").size(11).text_color(k["status-info"]) : this.status(t, a, byPriority && !isPinned));
     };
     const groups = pinned.length ? [{ id: "pinned", label: "Pinned", status: null, members: pinned }] : [];
     for (const a of rest) {

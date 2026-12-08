@@ -373,10 +373,12 @@ export default class Agents extends View {
       // sits at the right in mono brackets, as the row's distance does.
       const k = cp(t), lit = a.focused || this.hovered === a.address, active = a.focused;
       const tone = k[AGENT_TONE[a.status] ?? "border-neutral"];
-      const ink = active ? k["text-on-accent"] : this.hovered === a.address ? k["text-highlight"] : idle ? k["text-muted"] : k["text-primary"];
-      const sub = active ? A(k["text-on-accent"], "b3") : tone;
-      const fill = active ? k["accent-primary"] : this.hovered === a.address ? k["bg-accent-subtle"] : null;
-      const border = active ? null : lit ? k["border-default"] : A(k["accent-primary"], "4d");
+      // The focused agent is the Codex member row: the dark tinted card with a red hairline,
+      // the name in the accent over a yellow state; the other rows keep the quiet hairline.
+      const ink = active ? k["accent-primary"] : this.hovered === a.address ? k["text-highlight"] : idle ? k["text-muted"] : k["text-primary"];
+      const sub = active ? k["status-warning"] : tone;
+      const fill = active ? k["bg-tint"] : this.hovered === a.address ? k["bg-accent-subtle"] : null;
+      const border = active ? k["border-subtle"] : lit ? k["border-default"] : A(k["accent-primary"], "4d");
       return h_flex()
         .id(`ag-${a.address}`)
         .my(2)
@@ -402,7 +404,7 @@ export default class Agents extends View {
             cx.stop_propagation();
             this.folded.has(a.address) ? this.folded.delete(a.address) : this.folded.add(a.address);
             cx.notify();
-          })).child(pic)))
+          })).child(active ? svg("mods/neon-agents/diamond.svg").size(14).text_color(k["status-info"]) : pic)))
         .child(v_flex().flex_1().min_w(0).gap(1).children([
           h_flex().min_w(0).gap(5).items_center()
             // A status emoji at the start of the name becomes a kit status lamp.
@@ -415,7 +417,7 @@ export default class Agents extends View {
         ]))
         .when(this.hovered === a.address, el => el.child(pin))
         .when(this.hovered !== a.address && Boolean(when), el => el.child(div().flex_none().font_family(FONTS.data).text_size(10).text_color(active ? sub : k["text-muted"]).child(`[ ${duration(now - when)} ]`)))
-        .child(this.status(t, a, byPriority && !isPinned));
+        .child(active ? svg("mods/neon-agents/diamond-solid.svg").size(11).text_color(k["status-info"]) : this.status(t, a, byPriority && !isPinned));
     };
 
     // Groups in list order: spaces (grouped) or priority sections. Agents of a
