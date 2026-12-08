@@ -68,7 +68,7 @@ export const PALETTE = {
 
 // Semantic colors per theme mode. Every mode has the same keys, so code written against one
 // re-skins with the others.
-export const MODES = {
+export const MODES: any = {
   red: {
     "text-primary": "#f75049",
     "accent-primary": "#f75049",
@@ -259,7 +259,7 @@ export const EFFECT = {
 // highlighted item card. cp() and cpTheme() read this flag, so a mod's own colors flip with it.
 let LIT_NOW = false;
 const INK = "#0e0e17";
-export const LIT = {
+export const LIT: any = {
   "text-primary": INK, "accent-primary": INK, "border-faint": INK + "1a", "text-body": INK + "cc",
   "accent-strong": "#1e2a3a", "accent-dim": INK + "66", "accent-secondary": "#1e7f86",
   "bg-base": "#5ef6ff", "bg-raised": "#b3fbff", "bg-sunken": "#b3fbff", "bg-tint": "#5ef6ff",
@@ -299,12 +299,12 @@ export function caption(t, text) {
 export function up(s) {
   return CYBER ? String(s ?? "").toUpperCase() : String(s ?? "");
 }
-const c7 = (c) => String(c ?? "#808080").slice(0, 7);
+const c7: any = (c) => String(c ?? "#808080").slice(0, 7);
 // A color at the given alpha (two hex digits). A color that already carries alpha (Herdr's plain
 // themes use them for hover and selected) keeps its own.
-export const A = (c, aa) => (String(c).length === 9 ? String(c) : String(c).slice(0, 7) + aa);
-const raw = (c, fb) => String(c ?? fb ?? "#808080");
-let plainKey = "", plainTokens = null;
+export const A = (c: any, aa: any) => (String(c).length === 9 ? String(c) : String(c).slice(0, 7) + aa);
+const raw = (c: any, fb?: any) => String(c ?? fb ?? "#808080");
+let plainKey = "", plainTokens: any = null;
 function plain(t) {
   const key = JSON.stringify([t.accent, t.foreground, t.surface, t.raised, t.border, t.dim]);
   if (key === plainKey) return plainTokens;
@@ -321,16 +321,20 @@ function plain(t) {
     "status-danger": c7(t.blocked), "status-success": c7(t.done), "status-warning": c7(t.working), "status-info": accent,
     "effect-glow": accent + "33", "effect-glow-alt": accent + "33",
   };
-  return plainTokens;
+  // The kit's raw colors ride along under any theme, so identity accents resolve outside cyber mode.
+  return { ...PALETTE, ...plainTokens };
 }
-let T = {};
-export function cp(t) {
+let T: any = {};
+export function cp(t: any): any {
   T = t ?? {};
   CYBER = isCyber(t);
   if (!CYBER) return plain(t);
   if (LIT_NOW) return LIT;
   const accent = String(t?.accent ?? "").toLowerCase().slice(0, 7);
-  return Object.values(MODES).find((m) => m["accent-primary"] === accent) ?? MODES.red;
+  const mode = Object.values(MODES).find((m) => m["accent-primary"] === accent) ?? MODES.red;
+  // The kit's raw colors (cyan-700, green-a10, yellow-a10, ...) ride along with the mode, so a mod
+  // can borrow another screen's identity without losing the mode's semantic keys.
+  return { ...PALETTE, ...mode };
 }
 
 // Applies a TYPE entry: family, weight, size and line height.
@@ -410,7 +414,7 @@ function looks(k) {
 // The shell every control shares: size, state colors, hover/press styles, the cut corner.
 // `selected` holds the pressed look (an open panel, the active tab). Returns an h_flex to add
 // children to.
-export function control(t, { id, style = "secondary", size = "s", selected = false, disabled = false, cover = CARD, onClick, square = false }) {
+export function control(t: any, { id, style = "secondary", size = "s", selected = false, disabled = false, cover = CARD, onClick, square = false }: any = {}) {
   const z = SIZES[size], set = looks(cp(t))[style] ?? looks(cp(t)).secondary;
   if (!CYBER) {
     const solid = style === "primary";
@@ -455,7 +459,7 @@ export function button(t, { label, icon, ...opts }) {
 }
 
 // A square icon button. `selected` is the kit's Active state (solid accent).
-export function iconButton(t, { icon, glyph, ...opts }) {
+export function iconButton(t: any, { icon, glyph, ...opts }: any = {}) {
   const z = SIZES[opts.size ?? "s"];
   return control(t, { ...opts, style: "icon", square: true })
     .child(icon ? svg(icon).size(z.icon) : div().child(glyph ?? ""));

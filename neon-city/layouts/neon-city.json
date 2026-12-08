@@ -165,7 +165,7 @@
                       "id": "changes",
                       "type": "block",
                       "content": {
-                        "mod": "changes"
+                        "mod": "neon-changes"
                       }
                     }
                   ],
@@ -178,10 +178,10 @@
               "min": 280,
               "max": 900,
               "hidden": true,
-              "background": "#2a121480",
+              "background": "#05060be6",
               "border": {
                 "width": 1,
-                "color": "border"
+                "color": "#22232580"
               },
               "radius": 0
             }
@@ -193,15 +193,15 @@
           "id": "status",
           "type": "block",
           "content": {
-            "mod": "workspace-status"
+            "mod": "neon-status"
           },
           "size": {
             "px": 28
           },
-          "background": "#2a1214e6",
+          "background": "#0c2629e6",
           "border": {
             "width": 1,
-            "color": "border"
+            "color": "#1e7f86"
           },
           "radius": 0
         }

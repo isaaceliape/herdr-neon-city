@@ -24,4 +24,5 @@ Merge `neon-city/keys.json` into `~/.config/herdr-app/keys.json` for `cmd-shift-
 ## Credits
 
 - The mods are clones of Herdr's own spaces, agents, tabs, pane, toast, palette and files mods (Apache 2.0).
+- The sources are TypeScript in `neon-city/src/` (`src/mods/<name>.ts`, shared tokens in `src/shared/cp-tokens.ts`); each mod's `main.js` is a self-contained Bun build (`bun run build`, watch with `bun run watch`). `bun run typecheck` runs tsc against the copies of `gpui-kit.d.ts` and `herdr.d.ts` in `src/shared/`.
 - Fonts: Rajdhani, Share Tech and Share Tech Mono, SIL Open Font License 1.1 (`neon-city/mods/neon-pane/fonts/OFL-*.txt`).

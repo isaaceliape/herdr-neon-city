@@ -10,7 +10,7 @@ A dark HUD layout in red and cyan, after the community Figma file "Cyberpunk Gam
 - **Sidebar (left, 268px):**
   - Brand block (46px): Herdr's workspace-chrome on the `chrome` fill (`#2a121480`) with a 1px `#8e2a26` border.
   - Spaces: a card with a cut bottom-right corner (14px), a dim red hairline and a red `SPACES` title. Each space is a row with its colored initial.
-  - Agents: a card captioned `LINK 00 // HERDR` in cyan (`#5ef6ff`, 8px) over a red `AGENTS` title. Agents are grouped under badges (PINNED, WORKING, BLOCKED, DONE, IDLE) followed by a two-digit count. Each agent is a 30px journal row: hairline box with an 8px cut corner, program icon, name, age, status lamp.
+  - Agents: a card captioned `LINK 00 // HERDR` in cyan (`#5ef6ff`, 8px) over a red `AGENTS` title, whose rows follow the Codex quest list ("09 Codex", node 2126-2481): a cyan uppercase section caption per group (state tone for priority groups, cyan otherwise) with a mono two-digit count, then 44px quest rows \u2014 the focused agent is the selected row (solid `#f75049`, ink text), the rest a dim red hairline with no fill, hover adds the subtle fill; the title is the agent's name in Rajdhani 600 over its state as an 8px uppercase sub in the state's tone, the age sits at the right in mono `[ 9m ]` brackets, and the status lamp stands in for the kit's track marker.
   - Footer (69px): workspace-chrome's footer (Settings, Add machine) on the `chrome` fill.
 - **Work column:**
   - Tabs (42px): the same kit card as the sidebar (cp-tokens `card()`: `e6` red fill, hairline border, cut corner), with 14px side padding. Uppercase tab names in Rajdhani; the active tab is red with a 2px red underline, the rest are body text (`#b0c8c9`). FILES and CHANGES buttons on the right are beveled outline buttons.
@@ -18,9 +18,20 @@ A dark HUD layout in red and cyan, after the community Figma file "Cyberpunk Gam
   - Pane header (30px): a status lamp, the program name in uppercase red, a "Needs you" badge when blocked, and the folder in uppercase grey on the right. Split, zoom and close buttons replace the folder on hover.
   - Side panel (368px, hidden until opened): a red card on `#2a121480` with the files tree and search in the kit look, or Herdr's changes mod.
   - Status bar (28px): workspace-status on the `chrome` fill.
-- **Notifications:** a 340x76 card with the cut corner, a 2px tone bar on the left, a cyan `SYS // NOTIFY` caption, a solid level badge (NOTICE, DONE, WARNING, ALERT), the title in the tone and the body in body text.
-- **Command palette** (`cmd-shift-p` or `ctrl-f`): a red-bordered popup with a `COMMAND` label; the selected row is solid red with ink text.
+- **Notifications:** a 340x76 Journal message item — dark ink card with a cyan hairline and cut corner, a cyan square marker, mono `01` index over a solid level badge (NOTICE, DONE, WARNING, ALERT), the title in cyan and the body in body text, a cyan mail glyph at the right. Hovered, it is the selected row: solid cyan with ink text.
+- **Command palette** (`cmd-shift-p` or `ctrl-f`): the Breach data buffer — a green-bordered popup, `COMMAND` caption with a mono `NETSEC // NN` counter, green group captions, key chips and input; the selected row is solid green with ink text.
 - **Colors:** ink `#0e0e17`, red `#f75049`, light red `#ff8a84`, dim red `#8e2a26`, cyan `#5ef6ff`, green `#1ded83`, yellow `#fbc706`, grey `#747474`, body `#b0c8c9`.
+
+## Color identities (from the kit's screens)
+
+Each surface borrows one of the kit's screen identities, so the layout speaks in all four of its colors:
+
+- **Red (Codex)** — agents rows, tabs, pane frames, sidebar cards: the default accent.
+- **Cyan (Journal)** — the files panel ("LINK 05 // FS", contract rows with mono index, cyan title over a `FROM:` folder sub, selected row solid cyan with ink text) and the status bar, which is the Gameplay HUD's vitals: a cyan-900 card (`#0c2629e6`, cyan hairline) where every agent is a segment of a health bar in its state color under a mono `RAM NN` label.
+- **Yellow (Vendor)** — the changes panel: a `■ ITEM DETAILS` header with `ADDED`/`REMOVED` delta readouts (green/red mono in bordered boxes), selected file = solid yellow with ink text, and a yellow cut-corner COMMIT button.
+- **Green (Breach Protocol)** — the command palette: green border and `COMMAND` caption with a mono `NETSEC // NN` counter, group captions as green `// TAB` titles, selected row = solid green with ink text (the kit's uploaded daemon), green key chips.
+
+Raw palette keys (`cyan-700`, `green-a10`, `yellow-a10`, ...) ride along with `cp()` under any theme, so identity colors resolve outside cyber mode too (plain() merges them).
 
 ## How it behaves
 
@@ -38,7 +49,7 @@ A dark HUD layout in red and cyan, after the community Figma file "Cyberpunk Gam
   - Root look: `"theme": "ink"` with `colors` overriding every theme color, including `background`, `selection`, `cursor` and `ansi0` to `ansi15`. `chrome` (the sidebars' and bars' fill, which the mods paint as their root background) is a translucent red `#2a121480`; surface and canvas are fully transparent (`#...00`).
   - Also on the root: `background` as an image (`/Users/<you>/backgrounds/neon-city.jpg`, `fit: cover` — absolute path only), `terminal_opacity` 0.55, `"toast": "neon-toast"`, and the pane frame's header mod is `neon-pane`. The brand, footer, side panel and status cards paint `#2a121480` instead of the opaque `selected` fill, so the image shows through them.
 - **Mods:** neon-spaces, neon-agents, neon-tabs, neon-pane, neon-toast, neon-palette and neon-files are clones of Herdr's spaces, agents, tabs, pane, toast, palette and files mods (0.1.15) with the kit look.
-  - Each one carries the same `cp-tokens.js`: the kit palette, a type scale, and helpers for the card frame, cut-corner boxes, journal rows, badges, lamps and beveled buttons.
+  - Each one bundles the same `src/shared/cp-tokens.ts`: the kit palette, a type scale, and helpers for the card frame, cut-corner boxes, journal rows, badges, lamps and beveled buttons. Sources are TypeScript under `src/mods/<name>.ts`; `bun run build` emits each mod's self-contained `mods/<name>/main.js`, `bun run typecheck` runs tsc (zero errors expected), `bun run watch` rebuilds on save.
   - Each one renders its body inside cp-tokens `card()` and must not paint `bg(t.chrome)` on that body: the card already draws the fill, and a second layer on top makes the card darker than the others. The shipped `workspace-chrome` and `workspace-status` mods do paint `t.chrome`, so the theme's `chrome` is the translucent red `#2a121480` to keep those bars in the same family.
   - `isCyber(theme())` checks for the ink background and switches the helpers to plain shapes under other themes.
 - **Shipped mods it uses:** workspace-chrome (brand and footer), workspace-status, changes, and their icons.
