@@ -251,6 +251,10 @@ function isCyber(t) {
   return CYBER_BG.has(String(t?.background ?? "").toLowerCase().slice(0, 7));
 }
 var R = (n = 6) => CYBER ? 0 : n;
+function caption(t, text) {
+  const k = cp(t);
+  return CYBER ? div().text_size(8).text_color(k["text-highlight"]).child(text) : div();
+}
 function up(s) {
   return CYBER ? String(s ?? "").toUpperCase() : String(s ?? "");
 }
@@ -883,7 +887,7 @@ class Spaces extends View {
     }
     if (changed)
       setShared("space.colors", kept);
-    return v_flex2().size_full().min_h(0).text_size(13).child(h_flex2().h(35).px(16).items_center().justify_between().text_size(11.5).text_color(t.dim).when(collapsed, (el) => el.pl(0).pr(0).justify_center()).when(!collapsed, (el) => el.child(div2().font_semibold().text_color(t.accent).child("SPACES"))).child(iconButton(t, { id: "space-new", icon: "mods/workspace-chrome/plus.svg", onClick: () => run("space.new") }))).child(v_flex2().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always").on_mouse_up("left", (_e, cx) => {
+    return v_flex2().size_full().min_h(0).text_size(13).child(h_flex2().h(41).px(16).pt(10).pb(5).items_center().justify_between().text_size(11.5).text_color(t.dim).when(collapsed, (el) => el.pl(0).pr(0).justify_center()).when(!collapsed, (el) => el.child(v_flex2().gap(1).child(caption(t, "LINK 01 // HERDR")).child(div2().font_semibold().text_color(t.accent).child("SPACES")))).child(iconButton(t, { id: "space-new", icon: "mods/workspace-chrome/plus.svg", onClick: () => run("space.new") }))).child(v_flex2().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always").on_mouse_up("left", (_e, cx) => {
       this.pressed = null;
       cx.notify();
     }).children(this.grouped(t, collapsed)));
