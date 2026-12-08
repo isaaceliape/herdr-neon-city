@@ -1,5 +1,5 @@
 // src/mods/neon-spaces.ts
-import { View, div as div2, svg as svg2 } from "gpui-kit";
+import { View, div as div2, svg as svg2, image } from "gpui-kit";
 
 // src/shared/cp-tokens.ts
 import { div, svg, PathBuilder } from "gpui-kit";
@@ -850,7 +850,14 @@ class Spaces extends View {
       } else if (from === w.id)
         run("space.select", { id: w.id });
       cx.notify();
-    }).on_mouse_down("right", () => this.menu(w)).children(cutBox(w.active ? A(cyan, "1a") : "#00000000", A(cyan, hovered || w.active ? "59" : "30"), 8)).child(div2().flex_none().w(14).font_family(FONTS.data).text_size(9).text_color(k["text-muted"]).child(String(i + 1).padStart(2, "0"))).child(div2().flex_none().size(18).bg(chip).items_center().justify_center().text_size(10.5).font_bold().text_color("#0e0e17").child([...w.name][0]?.toUpperCase() ?? "?")).child(v_flex2().flex_1().min_w(0).gap(1).child(div2().truncate().font_family(FONTS.hud).font_weight(600).text_size(12).text_color(cyan).child(subject)).when(Boolean(sub), (el) => el.child(div2().truncate().font_family(FONTS.hud).font_weight(600).text_size(9).text_color(hovered ? k["text-body"] : k["text-muted"]).child(sub)))).child(h_flex2().flex_none().gap(6).items_center().child(g ? this.gitTail(g, tree, w.name, t) : div2()).child(div2().flex_none().text_color(tone(t, w.status)).child(glyph(w.status))));
+    }).on_mouse_down("right", () => this.menu(w)).children(cutBox(w.active ? A(cyan, "1a") : "#00000000", A(cyan, hovered || w.active ? "59" : "30"), 8)).child(div2().absolute().left(4).top(6).bottom(6).w(2).bg(k["status-warning"])).child(div2().flex_none().w(14).font_family(FONTS.data).text_size(9).text_color(k["text-muted"]).child(String(i + 1).padStart(2, "0"))).child(div2().flex_none().size(18).bg(chip).items_center().justify_center().text_size(10.5).font_bold().text_color("#0e0e17").child([...w.name][0]?.toUpperCase() ?? "?")).child(v_flex2().flex_1().min_w(0).gap(1).child(div2().truncate().font_family(FONTS.hud).font_weight(600).text_size(12).text_color(cyan).child(subject)).when(Boolean(sub), (el) => el.child(div2().truncate().font_family(FONTS.hud).font_weight(600).text_size(9).text_color(hovered ? k["text-body"] : k["text-muted"]).child(sub)))).child(h_flex2().flex_none().gap(6).items_center().child(g ? this.gitTail(g, tree, w.name, t) : div2()).child(this.spaceIcon(w, k)));
+  }
+  spaceIcon(w, k) {
+    const ids = new Set((w.tabs ?? []).map((x) => x.id));
+    const p = panes().find((x) => ids.has(x.tab) && x.program?.icon)?.program;
+    if (!p)
+      return div2().flex_none().text_color(tone(theme(), w.status)).child(glyph(w.status));
+    return p.tint ? svg2(p.icon).size(14).flex_none().text_color(k["status-warning"]) : image(p.icon).size(14).flex_none();
   }
   compact({ w, i }, t) {
     return railCell(h_flex2().id(`space-${w.id}`).relative().w(RAIL_CELL).h(26).rounded(R()).justify_center().items_center().when(w.active, (el) => el.bg(t.selected)).when(!w.active, (el) => el.hover((s) => s.bg(t.hover))).on_click(() => run("space.select", { id: w.id })).child(div2().text_color(w.active ? t.foreground : t.muted).child(String(i + 1))).child(div2().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status))));

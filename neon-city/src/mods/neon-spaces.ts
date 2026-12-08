@@ -3,7 +3,7 @@
 // its first terminal is in now, only where unusual: branch, ahead/behind. Agent state lives in the agents list, not here. Click to
 // switch, right-click for its menu, drag to reorder.
 
-import { View, div, svg } from "gpui-kit";
+import { View, div, svg, image } from "gpui-kit";
 import { iconButton, cpTheme, R, cp, cutBox, FONTS, up, A } from "../shared/cp-tokens.ts";
 import { v_flex, h_flex } from "gpui-base";
 import { spaces, machines, panes, run, openOverlay, exec, hc, theme as herdrTheme, shared, setShared, watchFolder, window, layout } from "herdr";
@@ -507,6 +507,7 @@ export default class Spaces extends View {
       })
       .on_mouse_down("right", () => this.menu(w))
       .children(cutBox(w.active ? A(cyan, "1a") : "#00000000", A(cyan, hovered || w.active ? "59" : "30"), 8))
+      .child(div().absolute().left(4).top(6).bottom(6).w(2).bg(k["status-warning"]))
       .child(div().flex_none().w(14).font_family(FONTS.data).text_size(9).text_color(k["text-muted"]).child(String(i + 1).padStart(2, "0")))
       .child(div().flex_none().size(18).bg(chip).items_center().justify_center().text_size(10.5).font_bold().text_color("#0e0e17").child([...w.name][0]?.toUpperCase() ?? "?"))
       .child(v_flex().flex_1().min_w(0).gap(1)
@@ -514,7 +515,16 @@ export default class Spaces extends View {
         .when(Boolean(sub), (el) => el.child(div().truncate().font_family(FONTS.hud).font_weight(600).text_size(9).text_color(hovered ? k["text-body"] : k["text-muted"]).child(sub))))
       .child(h_flex().flex_none().gap(6).items_center()
         .child(g ? this.gitTail(g, tree, w.name, t) : div())
-        .child(div().flex_none().text_color(tone(t, w.status)).child(glyph(w.status))));
+        .child(this.spaceIcon(w, k)));
+  }
+
+  // The right icon: the space's running program in the kit's yellow (its mail glyph's slot);
+  // without a program, the status glyph stands in.
+  spaceIcon(w, k) {
+    const ids = new Set((w.tabs ?? []).map(x => x.id));
+    const p = panes().find(x => ids.has(x.tab) && x.program?.icon)?.program;
+    if (!p) return div().flex_none().text_color(tone(theme(), w.status)).child(glyph(w.status));
+    return p.tint ? svg(p.icon).size(14).flex_none().text_color(k["status-warning"]) : image(p.icon).size(14).flex_none();
   }
 
   compact({ w, i }, t) {
