@@ -1,0 +1,6 @@
+{
+  "layout:neon-city": {
+    "cmd-shift-p": "mod.open:neon-palette",
+    "ctrl-f": "mod.open:neon-palette"
+  }
+}

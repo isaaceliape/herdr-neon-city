@@ -1,0 +1,12 @@
+{
+  "place": "none",
+  "overlay": {
+    "width": 340,
+    "height": 76,
+    "frame": "none"
+  },
+  "cloned_from": {
+    "name": "toast",
+    "version": "0.1.15"
+  }
+}
